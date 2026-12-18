@@ -1,0 +1,13 @@
+{
+  "name": "ares-local-game-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check --input-type=module < src/app.js && node --check --input-type=module < src/storage.js && node --check --input-type=module < src/device-capabilities.js && node --check service-worker.js"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
