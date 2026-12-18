@@ -1,10 +1,9 @@
 import { listRecords, saveRecord, deleteRecord, getWorkspaceCounts, loadAIConversation, saveAIConversation, clearAIConversation, requestPersistentStorage } from "./storage.js";
 import { inspectDeviceCapabilities } from "./device-capabilities.js";
-import { loadLocalModel, generateLocalReply, getLocalModelStatus, checkLocalModelCache, LOCAL_MODELS, getSelectedModelKey, setSelectedModel, resetLocalConversation } from "./local-ai.js";
+import { loadLocalModel, generateLocalReply, getLocalModelStatus, checkLocalModelCache, LOCAL_MODELS, getSelectedModelKey, setSelectedModel, resetLocalConversation, setGemmaTools, getLastGenerationStats, GEMMA_RUNTIME_INFO } from "./local-ai.js";
 import { initResourceMonitor, updateResourceAIState } from "./resource-monitor.js";
 import { extractExplicitMemory, rankRelevantRecords } from "./memory.js";
 import { createGemmaTools } from "./gemma-tools.js";
-import { setGemmaTools, getLastGenerationStats } from "./local-ai.js";
 
 const $ = (selector) => document.querySelector(selector);
 const views = ["chat", "projects", "notes", "memories", "ai", "settings"];
@@ -176,12 +175,31 @@ async function runDiagnostics() {
 }
 
 
+function renderAIPerformance() {
+  const summary = $("#ai-performance-summary");
+  const detail = $("#ai-performance-detail");
+  if (!summary || !detail) return;
+  if (getSelectedModelKey() !== "gemma-4-e2b-web") {
+    summary.textContent = "Aktívny je záložný model Qwen";
+    detail.textContent = "Metriky Gemma sa zobrazia po prepnutí na hlavného asistenta.";
+    return;
+  }
+  const stats = getLastGenerationStats();
+  if (!stats) return;
+  const firstToken = stats.firstTokenMs === null ? "nezistený" : (stats.firstTokenMs / 1000).toFixed(2) + " s";
+  const total = (stats.totalMs / 1000).toFixed(2) + " s";
+  summary.textContent = "Prvý token: " + firstToken + " · Celá odpoveď: " + total;
+  detail.textContent = "Gemma 4 E2B · LiteRT-LM " + GEMMA_RUNTIME_INFO.version + " · " +
+    (stats.finishReason === "max_tokens" ? "Dosiahnutý limit výstupu; pri dôležitej odpovedi požiadaj o pokračovanie." :
+      stats.finishReason === "stop" ? "Generovanie ukončené modelom." : "Lokálne streamovanie odpovede.");
+}
+
 function appendAIMessage(role, text) {
   const host = $("#ai-messages");
   const article = document.createElement("article");
   article.className = `ai-message ${role}`;
   const name = document.createElement("strong");
-  name.textContent = role === "user" ? "TY" : "ARES";
+  name.textContent = role === "user" ? "TY" : getSelectedModelKey() === "gemma-4-e2b-web" ? "ARES · GEMMA 4 E2B" : "ARES · QWEN";
   const body = document.createElement("p");
   body.textContent = text;
   article.append(name, body);
@@ -260,7 +278,7 @@ function refreshAIState() {
   $("#ai-model-select").value = selectedModelKey;
   $("#ai-model-select").disabled = aiBusy;
   $("#ai-model-title").textContent = model.name;
-  $("#ai-model-size").textContent = model.runtime + " · " + model.size;
+  $("#ai-model-size").textContent = model.runtime + " · " + model.size + (selectedModelKey === "gemma-4-e2b-web" ? " · LiteRT-LM " + GEMMA_RUNTIME_INFO.version : "");
   $("#ai-model-description").textContent = model.description;
   $("#ai-model-warning").textContent = selectedModelKey === "gemma-4-e2b-web"
     ? "HLAVNÝ ASISTENT ARES · Gemma 4 E2B beží lokálne cez LiteRT-LM 0.21.0 a WebGPU. Model (2,01 GB) sa ukladá do súkromného OPFS. Má obmedzený kontext 4 096 tokenov, odpoveď do 384 tokenov a dva bezpečné nástroje iba na čítanie lokálnych projektov, poznámok a pamäte. Web SDK je stále predbežná verzia; runtime sa načítava z CDN. Skutočnú rýchlosť, stabilitu a zahrievanie treba ešte zmerať na POCO X7 Pro."
@@ -386,6 +404,7 @@ async function sendAIMessage(event) {
     });
     if (paintQueued) paintResponse();
     else if (answer) responseNode.textContent = answer;
+    renderAIPerformance();
     aiHistory.push({ role: "assistant", content: answer });
     if (aiHistory.length > 9) aiHistory.splice(1, aiHistory.length - 9);
     if (!answer) responseNode.textContent = "Model dokončil požiadavku, ale neposlal text. Skús krátku otázku: Ahoj.";
