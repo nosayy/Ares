@@ -30,7 +30,7 @@ const css = readFileSync(path.resolve(root, "styles.css"), "utf8");
 assert.ok(!/@import\s+url\(["']https?:/i.test(css), "Offline shell must not require remote font imports");
 
 const serviceWorker = readFileSync(path.resolve(root, "service-worker.js"), "utf8");
-assert.ok(serviceWorker.includes('const CACHE_NAME = "ares-shell-v13"'), "Resource monitor changes must invalidate the previous cached app shell");
+assert.ok(serviceWorker.includes('const CACHE_NAME = "ares-shell-v14"'), "Resource monitor changes must invalidate the previous cached app shell");
 assert.ok(serviceWorker.includes('"./src/resource-monitor.js"'), "Offline app shell must cache the resource monitor module");
 
 const htmlSource = readFileSync(path.resolve(root, "index.html"), "utf8");
@@ -44,8 +44,15 @@ assert.ok(resourceMonitor.includes("% vyťaženia skryté"), "Resource monitor m
 assert.ok(resourceMonitor.includes("% vyťaženia skryté"), "Resource monitor must not invent GPU utilization values");
 assert.ok(htmlSource.includes('id="resource-monitor-toggle"'), "Chat top bar must expose the compact resource monitor");
 
+const storage = readFileSync(path.resolve(root, "src/storage.js"), "utf8");
 const localAI = readFileSync(path.resolve(root, "src/local-ai.js"), "utf8");
 const appSource = readFileSync(path.resolve(root, "src/app.js"), "utf8");
+assert.ok(storage.includes("DB_VERSION = 2") && storage.includes("ai-conversations"), "IndexedDB must migrate safely to a persistent local conversation store");
+assert.ok(storage.includes("loadAIConversation") && storage.includes("saveAIConversation") && storage.includes("clearAIConversation"), "Conversation persistence must support restore, save and explicit deletion");
+assert.ok(appSource.includes("restoreAIConversation()") && appSource.includes("persistAIConversation()"), "Chat history must survive app restarts using local IndexedDB");
+assert.ok(appSource.includes("findRelevantWorkspaceContext(prompt)"), "The assistant must retrieve relevant local projects and notes for context");
+assert.ok(htmlSource.includes('id="ai-clear-chat"'), "The user must have an explicit control to clear the saved conversation");
+assert.ok(localAI.includes("messages.slice(0, -1)"), "Gemma must restore prior conversation turns after a model reload");
 assert.ok(localAI.includes("max_tokens: 192"), "Local AI generation must use a conservative mobile token budget");
 assert.ok(localAI.includes("CreateWebWorkerMLCEngine"), "Local AI inference must run in a dedicated worker to keep the UI responsive");
 assert.ok(localAI.includes("hasModelInCache"), "Local AI must check the persistent model cache");
