@@ -7,7 +7,8 @@ const views = ["studio", "projects", "notes", "ai", "settings"];
 const viewTitles = { studio: "Prehľad", projects: "Projekty", notes: "Poznámky", ai: "Lokálna AI", settings: "Nastavenia" };
 let editorType = "projects";
 let toastTimer;
-const aiHistory = [{ role: "system", content: "Si ARES, lokálny AI asistent pre vývoj hier. Odpovedaj po slovensky, jasne a prakticky. Pri programovaní vysvetľuj predpoklady a nikdy netvrď, že si spustil alebo otestoval kód, ak si to neurobil. Zatiaľ nemáš prístup k súborom projektu ani k nástrojom; nevymýšľaj si ich." }];
+const AI_SYSTEM_PROMPT = "Si ARES, lokálny AI asistent pre vývoj hier. Odpovedaj vždy po slovensky. Najprv pochop presnú otázku a odpovedz priamo k nej; neodbiehaj k nesúvisiacim témam. Ak niečo nevieš alebo si nie si istý, povedz to otvorene a nevymýšľaj fakty, názvy súborov ani výsledky testov. Pri technických úlohách postupuj po malých overiteľných krokoch, rozlišuj fakty od návrhov a stručne vysvetli dôvod. Nepredstieraj prístup k súborom, internetu ani nástrojom. Zatiaľ nemáš prístup k súborom projektu ani k nástrojom. Uprednostni presnú, krátku a užitočnú odpoveď pred dlhým všeobecným textom.";
+const aiHistory = [{ role: "system", content: AI_SYSTEM_PROMPT }];
 let aiBusy = false;
 let aiCacheStatus = { checking: false, cached: null, error: null, modelId: null };
 let aiCacheCheckPromise = null;
@@ -236,6 +237,7 @@ async function sendAIMessage(event) {
       $("#ai-messages").scrollTop = $("#ai-messages").scrollHeight;
     });
     aiHistory.push({ role: "assistant", content: answer });
+    if (aiHistory.length > 9) aiHistory.splice(1, aiHistory.length - 9);
     if (!answer) responseNode.textContent = "Model dokončil požiadavku, ale neposlal text. Skús krátku otázku: Ahoj.";
   } catch (error) {
     responseNode.textContent = `Generovanie zlyhalo: ${error?.message || String(error)}`;
