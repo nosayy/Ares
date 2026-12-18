@@ -50,6 +50,8 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 - [~] Replace process-memory GitHub sessions with seven-day AES-256-GCM encrypted HttpOnly cookies; no external database or paid storage required (implementation committed; CI verification pending).
 - [~] Require a private `SESSION_SECRET` on production hosting; Render generates a 256-bit value through the Blueprint, with key rotation/logout limitations documented (CI verification pending).
 - [x] Set GitHub auth cookies to HttpOnly and SameSite=Lax, enable Secure in production, and retain local HTTP development support.
+- [x] Keep the web-learning fetch timeout active while reading response bodies and enforce a streaming 1.5 MB cap, including after a validated redirect.
+- [x] Add web-safety tests for response-size limits, blocked local/private destinations and public-IP handling.
 - [ ] Deploy the Render service, verify the generated `SESSION_SECRET`, then test OAuth callback, encrypted cookie, restart recovery and logout on Android.
 
 ## Next priorities
