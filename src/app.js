@@ -3,6 +3,7 @@ import { inspectDeviceCapabilities } from "./device-capabilities.js";
 import { loadLocalModel, generateLocalReply, getLocalModelStatus, checkLocalModelCache, LOCAL_MODELS, getSelectedModelKey, setSelectedModel, resetLocalConversation, setGemmaTools, getLastGenerationStats, GEMMA_RUNTIME_INFO, cancelLocalGeneration } from "./local-ai.js";
 import { initResourceMonitor, updateResourceAIState } from "./resource-monitor.js";
 import { extractExplicitMemory, rankRelevantRecords } from "./memory.js";
+import { buildVerifiedExperience } from "./learning.js";
 import { createGemmaTools } from "./gemma-tools.js";
 import { classifyAgentTask, buildAgentTurnPrompt } from "./agent-core.js";
 
@@ -14,7 +15,7 @@ let editingRecordId = null;
 let editingCreatedAt = null;
 let storagePersistencePromise = null;
 let toastTimer;
-const AI_SYSTEM_PROMPT = "Si Gemma, hlavný lokálny asistent ARES pre vývoj hier. Vždy odpovedaj po slovensky, prirodzene, jasne a priamo. Najprv odpovedz na skutočnú otázku používateľa; nevymýšľaj si súvislosti ani neodbiehaj. Pri zložitej úlohe navrhni krátky plán a potom postupuj po overiteľných krokoch. Rozlišuj potvrdené fakty, odhady a návrhy. Nikdy netvrď, že si otvorila alebo upravila súbor, spustila test, použila internet alebo vykonala akciu, ak to ARES skutočne neurobil. Máš prístup iba k lokálnym projektom, poznámkam a výslovne uloženým spomienkam, ktoré ti poskytne ARES alebo ktoré načítaš cez nástroje. Ak otázka závisí od týchto údajov, použi nástroj search_local_workspace; pri otázke na počty záznamov použi get_local_workspace_overview. Nástroje sú iba na čítanie. Nikdy nevydávaj chýbajúce údaje za fakty. Ak si záznamy odporujú alebo nestačia, povedz to. Nežiadaj používateľa opakovane o údaje, ktoré už máš v aktuálnom kontexte. Uprednostni užitočnú odpoveď pred zbytočne dlhým vysvetľovaním.";
+const AI_SYSTEM_PROMPT = "Si Gemma, hlavný lokálny asistent ARES pre vývoj hier. Vždy odpovedaj po slovensky, prirodzene, jasne a priamo. Najprv odpovedz na skutočnú otázku používateľa; nevymýšľaj si súvislosti ani neodbiehaj. Pri zložitej úlohe navrhni krátky plán a potom postupuj po overiteľných krokoch. Rozlišuj potvrdené fakty, odhady a návrhy. Nikdy netvrď, že si otvorila alebo upravila súbor, spustila test, použila internet alebo vykonala akciu, ak to ARES skutočne neurobil. Máš prístup k lokálnym projektom, poznámkam, výslovne uloženým spomienkam a používateľom schváleným skúsenostiam. Schválené skúsenosti používaj ako príklady, nie ako automaticky platné fakty; vždy posúď ich vhodnosť pre aktuálnu úlohu. Ak otázka závisí od týchto údajov, použi nástroj search_local_workspace; pri otázke na počty záznamov použi get_local_workspace_overview. Nástroje sú iba na čítanie. Nikdy nevydávaj chýbajúce údaje za fakty. Ak si záznamy odporujú alebo nestačia, povedz to. Nežiadaj používateľa opakovane o údaje, ktoré už máš v aktuálnom kontexte. Uprednostni užitočnú odpoveď pred zbytočne dlhým vysvetľovaním.";
 let aiHistory = [{ role: "system", content: AI_SYSTEM_PROMPT }];
 let projectSearchTimer = null;
 let noteSearchTimer = null;
@@ -78,7 +79,7 @@ async function renderNotes() {
 }
 
 async function renderMemories() {
-  const memories = await listRecords("memories");
+  const [memories, experiences] = await Promise.all([listRecords("memories"), listRecords("experiences")]);
   const host = $("#memories-list");
   host.innerHTML = memories.map((memory) => `<article class="note-item memory-item">
     <div class="memory-card-top"><span class="memory-kind">POUŽÍVATEĽOM ULOŽENÉ</span>
@@ -90,6 +91,14 @@ async function renderMemories() {
     <h3>${escapeHTML(memory.title)}</h3><p>${escapeHTML(memory.description || "")}</p>
     <div class="item-meta">ULOŽENÉ ${formatDate(memory.updatedAt || memory.createdAt)}</div>
   </article>`).join("") || '<div class="empty-state">Zatiaľ nemáš uložené žiadne spomienky. Môžeš ich pridať tlačidlom alebo v chate napísať „Zapamätaj si, že…“.</div>';
+  const experienceHost = $("#experiences-list");
+  experienceHost.innerHTML = experiences.filter((item) => item.status === "verified").map((item) => `<article class="note-item memory-item experience-item">
+    <div class="memory-card-top"><span class="memory-kind">POTVRDENÉ POUŽÍVATEĽOM</span>
+      <button class="text-button danger-text" type="button" data-action="delete-experience" data-id="${escapeHTML(item.id)}">Odstrániť</button>
+    </div>
+    <h3>${escapeHTML(item.title)}</h3><p><strong>Otázka:</strong> ${escapeHTML(item.question)}</p><p><strong>Schválená odpoveď:</strong> ${escapeHTML(item.answer)}</p>
+    <div class="item-meta">OVERENÉ ${formatDate(item.updatedAt || item.createdAt)}</div>
+  </article>`).join("") || '<div class="empty-state">Zatiaľ tu nie sú overené skúsenosti. Po dobrej odpovedi ju môžeš schváliť priamo v chate.</div>';
 }
 
 
@@ -103,7 +112,7 @@ async function renderSettings() {
   $("#install-state").textContent = window.matchMedia("(display-mode: standalone)").matches ? "ARES je spustený ako aplikácia" : "Možnosť pridať na domovskú obrazovku";
   try {
     const [counts, persistence] = await Promise.all([getWorkspaceCounts(), getStoragePersistenceStatus()]);
-    $("#storage-state").textContent = `${counts.projects} projektov · ${counts.notes} poznámok · ${counts.memories} spomienok`;
+    $("#storage-state").textContent = `${counts.projects} projektov · ${counts.notes} poznámok · ${counts.memories} spomienok · ${counts.experiences || 0} skúseností`;
     const persistenceState = $("#storage-persistence-state");
     if (persistenceState) persistenceState.textContent = persistence.persisted ? "Úložisko chránené pred automatickým vymazaním" : "Prehliadač môže lokálne dáta pri nedostatku miesta odstrániť";
   } catch (error) {
@@ -230,6 +239,18 @@ function appendGenerationEvidence(responseNode, stats) {
   responseNode.parentElement.append(note);
 }
 
+function appendExperienceAction(responseNode, question, answer) {
+  if (!responseNode?.parentElement || !question || !answer) return;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "text-button learning-save-button";
+  button.dataset.action = "save-experience";
+  button.dataset.question = String(question).slice(0, 2000);
+  button.dataset.answer = String(answer).slice(0, 4000);
+  button.textContent = "✦ Uložiť ako overenú skúsenosť";
+  responseNode.parentElement.append(button);
+}
+
 function appendAIMessage(role, text) {
   const host = $("#ai-messages");
   const article = document.createElement("article");
@@ -267,8 +288,8 @@ async function restoreAIConversation() {
 
 async function findRelevantWorkspaceContext(prompt) {
   try {
-    const [projects, notes, memories] = await Promise.all([listRecords("projects"), listRecords("notes"), listRecords("memories")]);
-    const candidates = rankRelevantRecords(prompt, { projects, notes, memories }, 4);
+    const [projects, notes, memories, experiences] = await Promise.all([listRecords("projects"), listRecords("notes"), listRecords("memories"), listRecords("experiences")]);
+    const candidates = rankRelevantRecords(prompt, { projects, notes, memories, experiences }, 4);
     if (!candidates.length) return "";
     const entries = candidates.map(({ record, kind }) => {
       const detail = String(record.description || "").replace(/\s+/g, " ").slice(0, 440);
@@ -452,6 +473,7 @@ async function sendAIMessage(event) {
     else if (answer) responseNode.textContent = answer;
     renderAIPerformance();
     appendGenerationEvidence(responseNode, getLastGenerationStats());
+    if (answer) appendExperienceAction(responseNode, prompt, answer);
     aiHistory.push({ role: "assistant", content: answer });
     if (aiHistory.length > 9) aiHistory.splice(1, aiHistory.length - 9);
     if (!answer) responseNode.textContent = "Model dokončil požiadavku, ale neposlal text. Skús krátku otázku: Ahoj.";
@@ -499,6 +521,29 @@ document.addEventListener("click", async (event) => {
   if (action === "new-project") openEditor("projects");
   if (action === "new-note") openEditor("notes");
   if (action === "new-memory") openEditor("memories");
+  if (action === "save-experience") {
+    try {
+      const record = buildVerifiedExperience(actionButton.dataset.question, actionButton.dataset.answer, crypto.randomUUID());
+      await saveRecord("experiences", record);
+      actionButton.disabled = true;
+      actionButton.textContent = "✓ Uložené medzi overené skúsenosti";
+      await renderMemories();
+      await renderSettings();
+      showToast("Skúsenosť schválená a uložená lokálne. Gemma ju môže použiť pri ďalších úlohách.");
+    } catch (error) {
+      showToast("Skúsenosť sa nepodarilo uložiť: " + (error?.message || String(error)));
+    }
+  }
+  if (action === "delete-experience" && window.confirm("Naozaj chceš odstrániť túto overenú skúsenosť?")) {
+    try {
+      await deleteRecord("experiences", actionButton.dataset.id);
+      await renderMemories();
+      await renderSettings();
+      showToast("Overená skúsenosť bola odstránená.");
+    } catch (error) {
+      showToast("Skúsenosť sa nepodarilo odstrániť: " + (error?.message || String(error)));
+    }
+  }
   if (action === "edit-memory") {
     try {
       const items = await listRecords("memories");
