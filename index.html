@@ -26,6 +26,7 @@
         <button class="nav-item" data-view="projects"><span class="nav-icon">▦</span> Projekty</button>
         <button class="nav-item" data-view="notes"><span class="nav-icon">▤</span> Poznámky</button>
         <button class="nav-item" data-view="memories"><span class="nav-icon">✧</span> Pamäť</button>
+        <button class="nav-item" data-view="code"><span class="nav-icon">⌘</span> Kód ARES</button>
         <button class="nav-item" data-view="ai"><span class="nav-icon">◈</span> AI model</button>
       </nav>
       <div class="sidebar-bottom">
@@ -79,6 +80,15 @@
         <div class="section-heading learning-section-heading"><div><span class="eyebrow">UČENIE Z PRAXE</span><h2>Overené skúsenosti</h2></div></div>
         <p class="learning-intro">Gemma sa učí z odpovedí, ktoré výslovne schváliš. Uložené príklady zostávajú v tomto zariadení a môžeš ich kedykoľvek odstrániť.</p>
         <div id="experiences-list" class="notes-grid"></div>
+      </section>
+
+      <section class="view" id="view-code">
+        <div class="page-intro"><div class="eyebrow">BEZPEČNÁ ÚPRAVA VLASTNÉHO KÓDU</div><h1>Kód ARES</h1><p>Gemma môže čítať vybrané moduly ARES a pripravovať malé opravy. Každý návrh musíš skontrolovať a schváliť.</p></div>
+        <div class="callout warning code-safety-note"><strong>Čo schválenie znamená</strong><p>Zmena sa uloží iba do lokálnej pracovnej kópie v tomto zariadení. Aktuálne spustený ARES sa nezmení, kód sa automaticky nespúšťa a GitHub Pages sa nepublikuje. Upravený súbor si môžeš stiahnuť.</p></div>
+        <div class="section-heading"><div><span class="eyebrow">POVOLENÉ MODULY</span><h2>Zdrojové súbory</h2></div></div>
+        <div id="code-source-files" class="code-file-list"></div>
+        <div class="section-heading code-proposals-heading"><div><span class="eyebrow">KONTROLA ZMIEN</span><h2>Návrhy Gemmy</h2></div></div>
+        <div id="code-proposals" class="code-proposal-list"></div>
       </section>
 
       <section class="view" id="view-ai">
