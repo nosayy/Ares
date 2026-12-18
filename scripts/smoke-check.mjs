@@ -62,7 +62,7 @@ assert.ok(appSource.includes('document.querySelectorAll("[data-view]").forEach((
 assert.ok(!appSource.includes('event.target.closest("[data-view]")'), "View navigation must not depend on delegated event-target traversal");
 assert.ok(appSource.includes("startLocalAI().catch"), "A cached model must be auto-started on app launch");
 assert.ok(appSource.includes("requestAnimationFrame(paintResponse)"), "Chat updates must be batched to animation frames");
-assert.ok(appSource.includes("Spustiť stiahnutý model"), "App must offer a launch action for a cached model");
+assert.ok(appSource.includes("Spustiť uložený model") || appSource.includes("Spustiť vybraný model"), "App must offer a launch action for a cached model");
 assert.ok(!appSource.includes('Prvé načítanie modelu vyžaduje internet.'), "Cached model startup must not be blocked while offline");
 
 console.log(`ARES smoke checks passed: ${requiredFiles.length} required files, PWA manifest, module imports and offline CSS.`);
