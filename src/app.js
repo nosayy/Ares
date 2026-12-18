@@ -281,10 +281,23 @@ function updateNetworkState() {
   $("#sync-state").textContent = online ? "Lokálne dáta · internet dostupný" : "Pracuješ bez internetu";
 }
 
+// Bind navigation directly to each button. This also covers controls inside
+// the chat view without relying on delegated event-target traversal.
+document.querySelectorAll("[data-view]").forEach((button) => {
+  button.addEventListener("click", (event) => {
+    event.preventDefault();
+    try {
+      navigate(button.dataset.view);
+    } catch (error) {
+      console.error("ARES navigation failed:", error);
+      showToast(`Nepodarilo sa otvoriť časť aplikácie: ${error?.message || String(error)}`);
+    }
+  });
+});
+
 document.addEventListener("click", (event) => {
-  const viewButton = event.target.closest("[data-view]");
-  if (viewButton) navigate(viewButton.dataset.view);
-  const actionButton = event.target.closest("[data-action]");
+  const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+  const actionButton = target?.closest("[data-action]");
   if (actionButton) {
     if (actionButton.dataset.action === "new-project") openEditor("projects");
     if (actionButton.dataset.action === "new-note") openEditor("notes");
