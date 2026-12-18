@@ -10,7 +10,7 @@ ARES is a free, Android-first, offline-first PWA built with HTML, CSS and native
 4. **Memory domain** — `src/memory.js`; deterministic Slovak command parsing, diacritic normalization and lightweight lexical relevance ranking, independently testable in Node.
 5. **Local persistence** — `src/storage.js`; IndexedDB schema version 4, including a separate store for user-approved learning experiences.
 6. **Inference adapters** — `src/local-ai.js`; Gemma 4 E2B is the default main assistant via LiteRT-LM 0.21.0/WebGPU; Qwen2.5 1.5B Q4 remains the WebLLM worker-based fallback.
-7. **Gemma workspace tools** — `src/gemma-tools.js`; read-only, bounded search of local projects/notes/memories and local workspace counts, exposed through LiteRT-LM `AutoToolChat` with at most three tool rounds.
+7. **Gemma tools** — `src/gemma-tools.js` provides bounded read-only workspace search/counts; `src/code-tools.js` provides an allowlisted source listing/reader and a patch-proposal tool. LiteRT-LM `AutoToolChat` is capped at three tool rounds.
 8. **Device diagnostics** — `src/device-capabilities.js` and `src/resource-monitor.js`; report browser-exposed capabilities and estimates without fabricating system-wide CPU/GPU usage.
 9. **Offline application shell** — `service-worker.js`; versioned cache for same-origin application assets, including the agent router.
 
@@ -46,6 +46,14 @@ Task routing and deterministic workflows improve consistency but are not yet a f
 - Unapproved candidates are never returned to Gemma. A saved answer is an approved example, not a guarantee of correctness; Gemma must still verify its relevance and current validity.
 - This is persistent retrieval-based learning, not fine-tuning or a change to Gemma's model weights. All records remain local to the browser origin.
 
+## Guarded self-code editing
+
+- `src/code-workspace.js` defines the five-file allowlist: agent routing, workspace tools, learning, memory and resource monitoring. Application orchestration, IndexedDB persistence, inference adapters, service worker and security controls are intentionally excluded.
+- `src/code-tools.js` lets Gemma list/read those modules and propose a small exact-text replacement. A proposal is stored with pending status; the tool never writes the working source file.
+- The user reviews escaped before/after snippets in the **Kód ARES** view and must explicitly approve or reject each proposal. Approval verifies that the old snippet occurs exactly once, stores the previous file in `code-revisions`, and saves the changed content in `code-files`.
+- Approved edits are a local IndexedDB working copy only. The currently running JavaScript is unchanged; ARES does not execute the generated code, write the hosted deployment, or publish to GitHub. The user can download the edited source file for a separate review/deployment workflow.
+- This is constrained patch editing, not autonomous unrestricted self-modification. It preserves a rollback source revision but does not yet expose one-click rollback or automated sandbox tests.
+
 ## Context retrieval
 ARES searches local memory, project and note titles/descriptions using Slovak diacritic normalization, simple word-prefix matching for common inflection changes and lightweight keyword scoring. Memory records receive a higher relevance weight. At most four short excerpts are added to the current user prompt; verified experiences are included only when relevant. The full workspace and complete history are never sent on every turn.
 
@@ -66,8 +74,8 @@ WebGPU availability does not guarantee acceptable performance, low heat or adequ
 
 ## Current limitations
 - No semantic embedding search, automatic model-based memory extraction, or weight fine-tuning. Learning currently uses user-approved examples and lexical retrieval.
-- No source-code indexing or direct access to project files.
-- No autonomous task executor, file editing, test execution, game editor, build pipeline or GitHub integration for Gemma.
+- No source-code indexing for arbitrary user projects; Gemma can read only the five explicit ARES source modules in the code-edit allowlist.
+- No code execution, automated sandbox tests, direct mutation of the running application, GitHub write access or automatic deployment for Gemma.
 - No cloud sync.
 - No verified POCO X7 Pro benchmark or Android offline-runtime test yet.
 - Browser storage is not a backup; export and restore are still required.
@@ -79,4 +87,4 @@ Gemma 4 E2B is the intended main assistant; Qwen remains the selectable fallback
 - Model artifact: `gemma-4-E2B-it-web.litertlm`, revision `73d35ec`, size `2,008,432,640` bytes.
 - Recorded SHA-256: `3a08e8d94e23b814ae5414469c370c503813949acb8ceaa17e4ebf8a35af35b5`. The app currently verifies exact size and uses an immutable revision URL; it records but does not yet stream-verify the SHA-256 digest.
 - LiteRT-LM JS runtime: `0.21.0`; the web runtime is CDN-loaded, so offline startup is not guaranteed.
-- Read-only tools: `search_local_workspace` and `get_local_workspace_overview`; at most three automatic tool rounds. No file writes, code execution, publishing or network access are exposed to Gemma.
+- Workspace read tools: `search_local_workspace` and `get_local_workspace_overview`. Guarded code tools: `list_ares_source_files`, `read_ares_source_file` and `propose_ares_code_patch`; at most three automatic tool rounds. A code patch remains pending until user approval, and no generated code is executed or published.
