@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "ARES — Local AI Game Studio",
+  "short_name": "ARES",
+  "description": "Bezplatné mobilné štúdio na vývoj hier s offline pracovným priestorom.",
+  "lang": "sk",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0d1219",
+  "theme_color": "#10151d",
+  "categories": ["productivity", "developer", "education"],
+  "icons": [
+    {
+      "src": "./assets/ares-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
