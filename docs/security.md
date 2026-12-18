@@ -28,7 +28,7 @@
 - Export/backup and restore must be implemented and tested before ARES is trusted as the only copy of important work.
 
 ## Planned agent sandbox
-Before agent tools can edit or run projects, define:
+Before agent tools can edit user game projects or run generated code, define:
 - Per-project workspace boundaries and an allowlist of readable/writable paths.
 - Explicit approval for destructive operations, publishing, external sharing and credential use.
 - Time, memory, file-size and execution limits.
