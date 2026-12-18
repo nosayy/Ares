@@ -231,8 +231,16 @@ document.addEventListener("click", (event) => {
 $("#editor-form").addEventListener("submit", saveEditor);
 $("#cancel-editor").addEventListener("click", () => $("#editor-dialog").close());
 $("#menu-toggle").addEventListener("click", () => $("#sidebar").classList.toggle("open"));
-$("#run-diagnostics").addEventListener("click", runDiagnostics);
-$("#load-ai-model").addEventListener("click", startLocalAI);
+const diagnosticsButton = $("#run-diagnostics");
+if (diagnosticsButton) diagnosticsButton.addEventListener("click", runDiagnostics);
+$("#load-ai-model").addEventListener("click", () => {
+  startLocalAI().catch((error) => {
+    console.error("ARES AI click handler failed:", error);
+    const progress = $("#ai-progress-wrap");
+    progress.hidden = false;
+    $("#ai-progress-text").textContent = `Spustenie zlyhalo: ${error?.message || String(error)}`;
+  });
+});
 $("#ai-chat-form").addEventListener("submit", sendAIMessage);
 $("#project-search").addEventListener("input", renderProjects);
 $("#note-search").addEventListener("input", renderNotes);
