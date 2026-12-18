@@ -55,7 +55,7 @@
         <div class="ai-chat-panel chat-first-panel">
           <div class="ai-chat-heading"><div><div class="eyebrow">LOKÁLNA PAMÄŤ</div><h2>Uložený rozhovor</h2></div><div class="ai-chat-heading-actions"><span class="ai-local-label"><span class="status-dot"></span> V zariadení</span><button class="secondary-button" id="ai-clear-chat" type="button">Vymazať</button></div></div>
           <div class="ai-messages" id="ai-messages" role="log" aria-live="polite" aria-relevant="additions text"><div class="ai-message assistant"><strong>ARES</strong><p>Som ARES s Gemma 4 E2B ako hlavným lokálnym asistentom. Pomôžem s herným dizajnom, programovaním, grafikou aj plánovaním. Ak je model uložený, načítam ho automaticky.</p></div></div>
-          <form class="ai-composer" id="ai-chat-form"><textarea id="ai-prompt" rows="1" maxlength="2000" placeholder="Napíš správu pre ARES…" disabled required aria-label="Správa pre ARES"></textarea><button class="primary-button send-button" id="ai-send" type="submit" disabled aria-label="Odoslať správu">➤</button></form>
+          <form class="ai-composer" id="ai-chat-form"><textarea id="ai-prompt" rows="1" maxlength="2000" placeholder="Napíš správu pre ARES…" disabled required aria-label="Správa pre ARES"></textarea><button class="secondary-button ai-stop-button" id="ai-stop" type="button" disabled hidden>Stop</button><button class="primary-button send-button" id="ai-send" type="submit" disabled aria-label="Odoslať správu">➤</button></form>
           <div class="ai-chat-foot">ARES spracúva správy priamo v tvojom zariadení. Odpovede môžu trvať podľa výkonu modelu.</div>
         </div>
       </section>
