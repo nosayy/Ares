@@ -17,7 +17,7 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 - Direct commits to GitHub main are preferred.
 
 ## Current milestone
-**M2 — First local AI integration (code updated; POCO device verification pending)**
+**M3 — Persistent local assistant context (implementation committed; automated verification pending)**
 
 ## Completed
 - [x] Create repository, README and source-of-truth plan.
@@ -93,3 +93,13 @@ See [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/sec
 - [ ] Verify LiteRT-LM WebGPU startup, response quality, Slovak language, speed, memory pressure, heat and stability on POCO X7 Pro.
 - [ ] Verify the OPFS model survives browser/app restart and can start offline on the target device.
 - Note: the LiteRT-LM JavaScript SDK is an early preview and currently supports the Gemma 4 web model family, not the smaller Gemma 3 1B Android artifact. Gemma 4 E2B Web is experimental in ARES; Qwen remains the safe default until device testing proves otherwise.
+
+
+## Persistent assistant context — implementation committed, awaiting CI/device checks
+- [x] Upgrade IndexedDB from v1 to v2 without deleting existing project or note stores.
+- [x] Persist the latest eight user/assistant chat messages locally and restore them after app restart.
+- [x] Add an explicit user control to clear the saved conversation.
+- [x] Retrieve up to three relevant local projects/notes by title and description keywords and pass only those excerpts to the model.
+- [x] Restore prior turns into the LiteRT-LM conversation preface when Gemma is initialized after a reload.
+- [ ] Verify migration from an existing v1 database, conversation restore/clear, and context retrieval on Android Chrome.
+- Note: this is bounded conversation persistence plus lexical workspace retrieval. It is not yet autonomous fact extraction, semantic-vector memory, source-code indexing, or an agent with file-editing tools.
