@@ -1,12 +1,15 @@
-import { listRecords, saveRecord, getWorkspaceCounts, loadAIConversation, saveAIConversation, clearAIConversation } from "./storage.js";
+import { listRecords, saveRecord, deleteRecord, getWorkspaceCounts, loadAIConversation, saveAIConversation, clearAIConversation, requestPersistentStorage } from "./storage.js";
 import { inspectDeviceCapabilities } from "./device-capabilities.js";
-import { loadLocalModel, generateLocalReply, getLocalModelStatus, checkLocalModelCache, LOCAL_MODELS, getSelectedModelKey, setSelectedModel } from "./local-ai.js";
+import { loadLocalModel, generateLocalReply, getLocalModelStatus, checkLocalModelCache, LOCAL_MODELS, getSelectedModelKey, setSelectedModel, resetLocalConversation } from "./local-ai.js";
 import { initResourceMonitor, updateResourceAIState } from "./resource-monitor.js";
 
 const $ = (selector) => document.querySelector(selector);
-const views = ["chat", "projects", "notes", "ai", "settings"];
-const viewTitles = { chat: "Chat", projects: "Projekty", notes: "Poznámky", ai: "AI model", settings: "Nastavenia" };
+const views = ["chat", "projects", "notes", "memories", "ai", "settings"];
+const viewTitles = { chat: "Chat", projects: "Projekty", notes: "Poznámky", memories: "Pamäť", ai: "AI model", settings: "Nastavenia" };
 let editorType = "projects";
+let editingRecordId = null;
+let editingCreatedAt = null;
+let storagePersistencePromise = null;
 let toastTimer;
 const AI_SYSTEM_PROMPT = "Si ARES, lokálny AI asistent pre vývoj hier. Odpovedaj vždy po slovensky. Najprv pochop presnú otázku a odpovedz priamo k nej; neodbiehaj k nesúvisiacim témam. Ak niečo nevieš alebo si nie si istý, povedz to otvorene a nevymýšľaj fakty, názvy súborov ani výsledky testov. Pri technických úlohách postupuj po malých overiteľných krokoch, rozlišuj fakty od návrhov a stručne vysvetli dôvod. Nepredstieraj prístup k zdrojovému kódu ani internetu. Môžeš využívať iba lokálne projekty a poznámky, ktoré ARES priloží ku konkrétnej otázke; nejde o kompletný zdrojový kód. Uprednostni presnú, krátku a užitočnú odpoveď pred dlhým všeobecným textom.";
 let aiHistory = [{ role: "system", content: AI_SYSTEM_PROMPT }];
@@ -37,6 +40,7 @@ function navigate(view) {
   $("#sidebar").classList.remove("open");
   if (view === "projects") renderProjects();
   if (view === "notes") renderNotes();
+  if (view === "memories") renderMemories();
   if (view === "settings") renderSettings();
   if (view === "ai") { refreshAIState(); checkAIModelCache(); }
 }
@@ -68,26 +72,54 @@ async function renderNotes() {
   $("#notes-list").innerHTML = filtered.map((note) => `<article class="note-item"><h3>${escapeHTML(note.title)}</h3><p>${escapeHTML(note.description || "Prázdna poznámka.")}</p><div class="item-meta">UPRAVENÉ ${formatDate(note.updatedAt)}</div></article>`).join("") || `<div class="empty-state">${query ? "Nenašli sa žiadne poznámky." : "Zatiaľ tu nie sú poznámky. Zapíš si prvý nápad."}</div>`;
 }
 
+async function renderMemories() {
+  const memories = await listRecords("memories");
+  const host = $("#memories-list");
+  host.innerHTML = memories.map((memory) => `<article class="note-item memory-item">
+    <div class="memory-card-top"><span class="memory-kind">POUŽÍVATEĽOM ULOŽENÉ</span>
+      <div class="memory-actions">
+        <button class="text-button" type="button" data-action="edit-memory" data-id="${escapeHTML(memory.id)}">Upraviť</button>
+        <button class="text-button danger-text" type="button" data-action="delete-memory" data-id="${escapeHTML(memory.id)}">Odstrániť</button>
+      </div>
+    </div>
+    <h3>${escapeHTML(memory.title)}</h3><p>${escapeHTML(memory.description || "")}</p>
+    <div class="item-meta">ULOŽENÉ ${formatDate(memory.updatedAt || memory.createdAt)}</div>
+  </article>`).join("") || '<div class="empty-state">Zatiaľ nemáš uložené žiadne spomienky. Môžeš ich pridať tlačidlom alebo v chate napísať „Zapamätaj si, že…“.</div>';
+}
+
+
+async function getStoragePersistenceStatus() {
+  if (!storagePersistencePromise) storagePersistencePromise = requestPersistentStorage();
+  return storagePersistencePromise;
+}
+
 async function renderSettings() {
   $("#offline-state").textContent = "serviceWorker" in navigator ? "API dostupné" : "Nepodporované v tomto prehliadači";
   $("#install-state").textContent = window.matchMedia("(display-mode: standalone)").matches ? "ARES je spustený ako aplikácia" : "Možnosť pridať na domovskú obrazovku";
   try {
-    const counts = await getWorkspaceCounts();
-    $("#storage-state").textContent = `${counts.projects} projektov · ${counts.notes} poznámok`;
+    const [counts, persistence] = await Promise.all([getWorkspaceCounts(), getStoragePersistenceStatus()]);
+    $("#storage-state").textContent = `${counts.projects} projektov · ${counts.notes} poznámok · ${counts.memories} spomienok`;
+    const persistenceState = $("#storage-persistence-state");
+    if (persistenceState) persistenceState.textContent = persistence.persisted ? "Úložisko chránené pred automatickým vymazaním" : "Prehliadač môže lokálne dáta pri nedostatku miesta odstrániť";
   } catch (error) {
     $("#storage-state").textContent = error.message;
   }
 }
 
-function openEditor(type) {
+function openEditor(type, record = null) {
   editorType = type;
+  editingRecordId = record?.id || null;
+  editingCreatedAt = record?.createdAt || null;
   const isProject = type === "projects";
-  $("#dialog-eyebrow").textContent = isProject ? "NOVÝ HERNÝ PROJEKT" : "NOVÁ POZNÁMKA";
-  $("#dialog-title").textContent = isProject ? "Vytvoriť projekt" : "Zapísať nápad";
-  $("#description-label").textContent = isProject ? "Krátky popis hry" : "Obsah poznámky";
-  $("#entry-title").value = "";
-  $("#entry-description").value = "";
-  $("#entry-description").placeholder = isProject ? "Žáner, svet alebo hlavná myšlienka…" : "Zapíš svoj nápad…";
+  const isMemory = type === "memories";
+  const label = record ? "UPRAVIŤ ZÁZNAM" : isProject ? "NOVÝ HERNÝ PROJEKT" : isMemory ? "DLHODOBÁ PAMÄŤ" : "NOVÁ POZNÁMKA";
+  $("#dialog-eyebrow").textContent = label;
+  $("#dialog-title").textContent = record ? "Upraviť spomienku" : isProject ? "Vytvoriť projekt" : isMemory ? "Uložiť spomienku" : "Zapísať nápad";
+  $("#description-label").textContent = isProject ? "Krátky popis hry" : isMemory ? "Čo si má ARES pamätať" : "Obsah poznámky";
+  $("#entry-title").value = record?.title || "";
+  $("#entry-description").value = record?.description || "";
+  $("#entry-title").placeholder = isMemory ? "Napr. Preferovaný štýl práce" : "Názov projektu alebo poznámky";
+  $("#entry-description").placeholder = isProject ? "Žáner, svet alebo hlavná myšlienka…" : isMemory ? "Napíš presnú informáciu, ktorú má ARES používať aj v ďalších rozhovoroch…" : "Zapíš svoj nápad…";
   $("#editor-dialog").showModal();
   $("#entry-title").focus();
 }
@@ -99,16 +131,20 @@ async function saveEditor(event) {
   const now = Date.now();
   try {
     await saveRecord(editorType, {
-      id: crypto.randomUUID(),
+      id: editingRecordId || crypto.randomUUID(),
       title,
       description: $("#entry-description").value.trim(),
-      createdAt: now,
-      updatedAt: now
+      createdAt: editingCreatedAt || now,
+      updatedAt: now,
+      ...(editorType === "memories" ? { source: "user-managed" } : {})
     });
     $("#editor-dialog").close();
-    showToast(editorType === "projects" ? "Projekt bol uložený v zariadení." : "Poznámka bola uložená v zariadení.");
+    editingRecordId = null;
+    editingCreatedAt = null;
+    showToast(editorType === "projects" ? "Projekt bol uložený v zariadení." : editorType === "memories" ? "Spomienka bola uložená lokálne." : "Poznámka bola uložená v zariadení.");
     await renderProjects();
     await renderNotes();
+    await renderMemories();
     await renderSettings();
   } catch (error) {
     showToast(`Ukladanie zlyhalo: ${error.message}`);
@@ -177,37 +213,45 @@ function normalizeSearchText(value) {
 
 async function findRelevantWorkspaceContext(prompt) {
   const stopWords = new Set(["ako", "ale", "aby", "som", "si", "sa", "sme", "ste", "pre", "pri", "pod", "nad", "bez", "toto", "tento", "tato", "tam", "kde", "co", "to", "je", "su", "mam", "mas", "moj", "moja", "moje", "the", "and", "for", "with"]);
-  const terms = [...new Set(normalizeSearchText(prompt).match(/[\p{L}\p{N}]{3,}/gu) || [])].filter((term) => !stopWords.has(term));
+  const terms = [...new Set(normalizeSearchText(prompt).match(/[\\p{L}\\p{N}]{3,}/gu) || [])].filter((term) => !stopWords.has(term));
   if (!terms.length) return "";
   try {
-    const [projects, notes] = await Promise.all([listRecords("projects"), listRecords("notes")]);
+    const [projects, notes, memories] = await Promise.all([listRecords("projects"), listRecords("notes"), listRecords("memories")]);
     const candidates = [
-      ...projects.map((record) => ({ ...record, kind: "Projekt" })),
-      ...notes.map((record) => ({ ...record, kind: "Poznámka" }))
+      ...memories.map((record) => ({ ...record, kind: "Dlhodobá pamäť", weight: 2 })),
+      ...projects.map((record) => ({ ...record, kind: "Projekt", weight: 1 })),
+      ...notes.map((record) => ({ ...record, kind: "Poznámka", weight: 1 }))
     ].map((record) => {
       const title = normalizeSearchText(record.title);
       const description = normalizeSearchText(record.description);
-      const score = terms.reduce((total, term) => total + (title.includes(term) ? 4 : 0) + (description.includes(term) ? 1 : 0), 0);
+      const score = terms.reduce((total, term) => total + (title.includes(term) ? 5 : 0) + (description.includes(term) ? 2 : 0), 0) * record.weight;
       return { record, score };
     }).filter((item) => item.score > 0)
       .sort((a, b) => b.score - a.score || (b.record.updatedAt || 0) - (a.record.updatedAt || 0))
-      .slice(0, 3);
+      .slice(0, 4);
     if (!candidates.length) return "";
     const entries = candidates.map(({ record }) => {
-      const detail = String(record.description || "").replace(/\s+/g, " ").slice(0, 420);
+      const detail = String(record.description || "").replace(/\\s+/g, " ").slice(0, 440);
       return "- [" + record.kind + "] " + record.title + (detail ? ": " + detail : "");
     });
-    return "Relevantné lokálne záznamy z ARES (môžu byť neúplné; nepovažuj ich za zdrojový kód):\n" + entries.join("\n");
+    return "Relevantné lokálne záznamy ARES (pamäť obsahuje iba informácie, ktoré používateľ výslovne uložil; záznamy môžu byť neúplné a nie sú zdrojovým kódom):\\n" + entries.join("\\n");
   } catch (error) {
     console.warn("ARES workspace recall failed:", error);
     return "";
   }
 }
 
+function extractExplicitMemory(prompt) {
+  const match = String(prompt).match(/^\\s*(?:zapamätaj si|ulož do pamäte)\\s*(?:[:,]\\s*|\\s+)?(?:že\\s+)?([\\s\\S]+?)\\s*$/i);
+  const memory = match?.[1]?.trim();
+  return memory && memory.length >= 4 ? memory.slice(0, 5000) : null;
+}
+
 async function clearConversationFromUI() {
   if (aiBusy || !window.confirm("Naozaj chceš vymazať uloženú históriu tohto rozhovoru?")) return;
   try {
     await clearAIConversation();
+    resetLocalConversation();
     aiHistory = [{ role: "system", content: AI_SYSTEM_PROMPT }];
     const host = $("#ai-messages");
     host.replaceChildren();
@@ -290,7 +334,6 @@ async function startLocalAI() {
     $("#ai-progress-bar").style.width = "100%";
     $("#ai-progress-text").textContent = "Model je pripravený. Veľké súbory zostali uložené lokálne.";
     aiCacheStatus = { checking: false, cached: true, error: null, modelId: getLocalModelStatus().modelId };
-    appendAIMessage("assistant", "Som spustený lokálne v tvojom zariadení. Môžeme začať.");
     showToast("Lokálna AI bola úspešne spustená.");
     navigate("chat");
     $("#ai-prompt").focus();
@@ -317,6 +360,26 @@ async function sendAIMessage(event) {
   refreshAIState();
   try {
     await persistAIConversation();
+    const explicitMemory = extractExplicitMemory(prompt);
+    if (explicitMemory) {
+      const now = Date.now();
+      const title = explicitMemory.length > 64 ? explicitMemory.slice(0, 61).trimEnd() + "…" : explicitMemory;
+      await saveRecord("memories", {
+        id: crypto.randomUUID(),
+        title,
+        description: explicitMemory,
+        source: "explicit-user-command",
+        createdAt: now,
+        updatedAt: now
+      });
+      const confirmation = "Zapamätal som si to a uložil informáciu lokálne: " + explicitMemory;
+      responseNode.textContent = confirmation;
+      aiHistory.push({ role: "assistant", content: confirmation });
+      await persistAIConversation();
+      await renderMemories();
+      showToast("Nová spomienka uložená v zariadení.");
+      return;
+    }
     const workspaceContext = await findRelevantWorkspaceContext(prompt);
     const generationHistory = [...aiHistory];
     if (workspaceContext) {
@@ -380,12 +443,32 @@ document.querySelectorAll("[data-view]").forEach((button) => {
   });
 });
 
-document.addEventListener("click", (event) => {
+document.addEventListener("click", async (event) => {
   const target = event.target instanceof Element ? event.target : event.target?.parentElement;
   const actionButton = target?.closest("[data-action]");
-  if (actionButton) {
-    if (actionButton.dataset.action === "new-project") openEditor("projects");
-    if (actionButton.dataset.action === "new-note") openEditor("notes");
+  if (!actionButton) return;
+  const action = actionButton.dataset.action;
+  if (action === "new-project") openEditor("projects");
+  if (action === "new-note") openEditor("notes");
+  if (action === "new-memory") openEditor("memories");
+  if (action === "edit-memory") {
+    try {
+      const items = await listRecords("memories");
+      const memory = items.find((item) => item.id === actionButton.dataset.id);
+      if (memory) openEditor("memories", memory);
+    } catch (error) {
+      showToast("Spomienku sa nepodarilo načítať: " + error.message);
+    }
+  }
+  if (action === "delete-memory" && window.confirm("Naozaj chceš odstrániť túto uloženú spomienku?")) {
+    try {
+      await deleteRecord("memories", actionButton.dataset.id);
+      await renderMemories();
+      await renderSettings();
+      showToast("Spomienka bola odstránená.");
+    } catch (error) {
+      showToast("Spomienku sa nepodarilo odstrániť: " + error.message);
+    }
   }
 });
 $("#editor-form").addEventListener("submit", saveEditor);
