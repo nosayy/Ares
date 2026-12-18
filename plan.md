@@ -83,3 +83,13 @@ See [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/sec
 - [x] Remove duplicated resource-monitor CSS; distinguish main-window JS heap from optional page-wide memory estimates and clearly label approximate device RAM.
 - [x] Refresh the offline app shell cache and strengthen monitor regression checks.
 - [ ] Verify the monitor visually and confirm readings on POCO X7 Pro; browser APIs do not expose system-wide CPU/GPU utilization or exact model VRAM allocation.
+
+
+## Experimental mobile model path
+- [x] Keep the existing Qwen2.5 1.5B Q4 / WebLLM path intact as the default and fallback.
+- [x] Add an explicit opt-in model selector for Gemma 4 E2B Web through Google's LiteRT-LM JavaScript runtime; do not download it automatically.
+- [x] Store the 2.01 GB Gemma web model in origin-private OPFS storage, check available quota, show download progress, and reject incomplete files.
+- [x] Pin the model artifact revision and the LiteRT-LM JS runtime version; keep the model binary out of GitHub.
+- [ ] Verify LiteRT-LM WebGPU startup, response quality, Slovak language, speed, memory pressure, heat and stability on POCO X7 Pro.
+- [ ] Verify the OPFS model survives browser/app restart and can start offline on the target device.
+- Note: the LiteRT-LM JavaScript SDK is an early preview and currently supports the Gemma 4 web model family, not the smaller Gemma 3 1B Android artifact. Gemma 4 E2B Web is experimental in ARES; Qwen remains the safe default until device testing proves otherwise.
