@@ -227,7 +227,7 @@ async function sendAIMessage(event) {
   $("#ai-prompt").value = "";
   aiHistory.push({ role: "user", content: prompt });
   appendAIMessage("user", prompt);
-  const responseNode = appendAIMessage("assistant", "");
+  const responseNode = appendAIMessage("assistant", "ARES spracúva otázku…");
   aiBusy = true;
   refreshAIState();
   try {
@@ -236,9 +236,9 @@ async function sendAIMessage(event) {
       $("#ai-messages").scrollTop = $("#ai-messages").scrollHeight;
     });
     aiHistory.push({ role: "assistant", content: answer });
-    if (!answer) responseNode.textContent = "Model nevrátil text. Skús kratšiu otázku.";
+    if (!answer) responseNode.textContent = "Model dokončil požiadavku, ale neposlal text. Skús krátku otázku: Ahoj.";
   } catch (error) {
-    responseNode.textContent = `Generovanie zlyhalo: ${error.message}`;
+    responseNode.textContent = `Generovanie zlyhalo: ${error?.message || String(error)}`;
     aiHistory.pop();
   } finally {
     aiBusy = false;
