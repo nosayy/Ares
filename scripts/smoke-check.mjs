@@ -1,17 +1,31 @@
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
+import { extractExplicitMemory, normalizeSearchText, rankRelevantRecords } from "../src/memory.js";
 
 const root = process.cwd();
 const requiredFiles = [
   "index.html", "styles.css", "manifest.webmanifest", "service-worker.js",
-  "src/app.js", "src/storage.js", "src/device-capabilities.js", "src/resource-monitor.js", "src/local-ai.js", "src/ai-worker.js", "assets/ares-mark.svg",
+  "src/app.js", "src/memory.js", "src/storage.js", "src/device-capabilities.js", "src/resource-monitor.js", "src/local-ai.js", "src/ai-worker.js", "assets/ares-mark.svg",
   "docs/architecture.md", "docs/security.md"
 ];
 
 for (const file of requiredFiles) {
   assert.ok(existsSync(path.resolve(root, file)), `Missing required file: ${file}`);
 }
+
+assert.equal(normalizeSearchText("Červená žiarovka"), "cervena ziarovka", "Memory search must normalize Slovak diacritics");
+assert.equal(extractExplicitMemory("Zapamätaj si, že ARES je offline."), "ARES je offline.", "Explicit memory command must preserve the user's exact statement");
+assert.equal(extractExplicitMemory("Prosím, zapamätaj si že mám POCO X7 Pro."), "mám POCO X7 Pro.", "Explicit memory command must accept polite Slovak phrasing");
+assert.equal(extractExplicitMemory("Ulož do pamäte: Odpovedaj po slovensky."), "Odpovedaj po slovensky.", "Alternative explicit memory command must be recognized");
+assert.equal(extractExplicitMemory("Ahoj ARES"), null, "Ordinary chat must never be silently stored as long-term memory");
+const rankedMemory = rankRelevantRecords("grafika izometria", {
+  memories: [{ id: "m1", title: "Grafický štýl", description: "izometrická grafika", updatedAt: 2 }],
+  projects: [{ id: "p1", title: "Grafika", description: "grafika", updatedAt: 3 }],
+  notes: []
+}, 4);
+assert.equal(rankedMemory[0]?.kind, "Dlhodobá pamäť", "Explicit memories must receive a relevance boost");
+assert.ok(rankedMemory.length <= 4, "Retrieval must cap the number of prompt excerpts");
 
 const manifest = JSON.parse(readFileSync(path.resolve(root, "manifest.webmanifest"), "utf8"));
 assert.equal(manifest.lang, "sk");
@@ -30,8 +44,9 @@ const css = readFileSync(path.resolve(root, "styles.css"), "utf8");
 assert.ok(!/@import\s+url\(["']https?:/i.test(css), "Offline shell must not require remote font imports");
 
 const serviceWorker = readFileSync(path.resolve(root, "service-worker.js"), "utf8");
-assert.ok(serviceWorker.includes('const CACHE_NAME = "ares-shell-v15"'), "Resource monitor changes must invalidate the previous cached app shell");
+assert.ok(serviceWorker.includes('const CACHE_NAME = "ares-shell-v16"'), "Resource monitor changes must invalidate the previous cached app shell");
 assert.ok(serviceWorker.includes('"./src/resource-monitor.js"'), "Offline app shell must cache the resource monitor module");
+assert.ok(serviceWorker.includes('"./src/memory.js"'), "Offline app shell must cache the local memory module");
 
 const htmlSource = readFileSync(path.resolve(root, "index.html"), "utf8");
 const resourceMonitor = readFileSync(path.resolve(root, "src/resource-monitor.js"), "utf8");
