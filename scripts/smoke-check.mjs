@@ -78,7 +78,7 @@ const css = readFileSync(path.resolve(root, "styles.css"), "utf8");
 assert.ok(!/@import\s+url\(["']https?:/i.test(css), "Offline shell must not require remote font imports");
 
 const serviceWorker = readFileSync(path.resolve(root, "service-worker.js"), "utf8");
-assert.ok(serviceWorker.includes('const CACHE_NAME = "ares-shell-v20"'), "Resource monitor changes must invalidate the previous cached app shell");
+assert.ok(serviceWorker.includes('const CACHE_NAME = "ares-shell-v21"'), "Resource monitor changes must invalidate the previous cached app shell");
 assert.ok(serviceWorker.includes('"./src/resource-monitor.js"'), "Offline app shell must cache the resource monitor module");
 assert.ok(serviceWorker.includes('"./src/memory.js"'), "Offline app shell must cache the local memory module");
 assert.ok(serviceWorker.includes('"./src/gemma-tools.js"'), "Offline app shell must cache Gemma local tools");
