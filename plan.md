@@ -167,3 +167,14 @@ See [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/sec
 - [ ] Add optional user-written correction feedback and a review queue for repeated failures.
 - [ ] Consider semantic retrieval only after measuring lexical-search misses on real projects.
 - Note: this milestone improves retrieval from approved examples; it does not modify Gemma model weights or autonomously declare its own answers correct.
+
+
+## ARES self-learning — user corrections
+- [x] Add an explicit correction editor below each assistant answer.
+- [x] Store the original answer alongside the user-corrected answer for traceability.
+- [x] Mark correction provenance separately; never trust automatic model captures.
+- [x] Rank user-approved corrections above ordinary approved examples in local retrieval.
+- [x] Show correction provenance and original answer in the Memory view.
+- [x] Add regression tests for correction validation, provenance, ranking priority and UI wiring.
+- [ ] Verify correction flow and persistence on POCO X7 Pro after Pages deployment.
+- [ ] Add a bounded review queue for repeated failures before considering any model-weight training.
