@@ -6,6 +6,7 @@ import {
   consumeOAuthState,
   createOAuthState,
   createSessionCookie,
+  getCookieOptions,
   readSessionCookie
 } from "../server/oauthHelpers.js";
 
@@ -87,4 +88,25 @@ test("OAuth state and encrypted sessions survive a fresh server process", () => 
   const generated = JSON.parse(child.stdout);
   assert.equal(consumeOAuthState(generated.state, generated.nonce), true);
   assert.equal(readSessionCookie(generated.cookie)?.accessToken, "gho_cross_process_test_token");
+});
+
+test("GitHub auth cookies are HttpOnly, SameSite=Lax and Secure in production", () => {
+  const previous = process.env["NODE_ENV"];
+  process.env["NODE_ENV"] = "production";
+  assert.deepEqual(getCookieOptions(), {
+    httpOnly: true,
+    secure: true,
+    sameSite: "lax",
+    path: "/"
+  });
+  assert.deepEqual(getCookieOptions("/auth/callback"), {
+    httpOnly: true,
+    secure: true,
+    sameSite: "lax",
+    path: "/auth/callback"
+  });
+  process.env["NODE_ENV"] = "development";
+  assert.equal(getCookieOptions().secure, false);
+  if (previous === undefined) delete process.env["NODE_ENV"];
+  else process.env["NODE_ENV"] = previous;
 });
