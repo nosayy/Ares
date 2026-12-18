@@ -2,6 +2,7 @@ import { listRecords, saveRecord, deleteRecord, getWorkspaceCounts, loadAIConver
 import { inspectDeviceCapabilities } from "./device-capabilities.js";
 import { loadLocalModel, generateLocalReply, getLocalModelStatus, checkLocalModelCache, LOCAL_MODELS, getSelectedModelKey, setSelectedModel, resetLocalConversation } from "./local-ai.js";
 import { initResourceMonitor, updateResourceAIState } from "./resource-monitor.js";
+import { extractExplicitMemory, rankRelevantRecords } from "./memory.js";
 
 const $ = (selector) => document.querySelector(selector);
 const views = ["chat", "projects", "notes", "memories", "ai", "settings"];
@@ -207,44 +208,20 @@ async function restoreAIConversation() {
   }
 }
 
-function normalizeSearchText(value) {
-  return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("sk");
-}
-
 async function findRelevantWorkspaceContext(prompt) {
-  const stopWords = new Set(["ako", "ale", "aby", "som", "si", "sa", "sme", "ste", "pre", "pri", "pod", "nad", "bez", "toto", "tento", "tato", "tam", "kde", "co", "to", "je", "su", "mam", "mas", "moj", "moja", "moje", "the", "and", "for", "with"]);
-  const terms = [...new Set(normalizeSearchText(prompt).match(/[\p{L}\p{N}]{3,}/gu) || [])].filter((term) => !stopWords.has(term));
-  if (!terms.length) return "";
   try {
     const [projects, notes, memories] = await Promise.all([listRecords("projects"), listRecords("notes"), listRecords("memories")]);
-    const candidates = [
-      ...memories.map((record) => ({ ...record, kind: "Dlhodobá pamäť", weight: 2 })),
-      ...projects.map((record) => ({ ...record, kind: "Projekt", weight: 1 })),
-      ...notes.map((record) => ({ ...record, kind: "Poznámka", weight: 1 }))
-    ].map((record) => {
-      const title = normalizeSearchText(record.title);
-      const description = normalizeSearchText(record.description);
-      const score = terms.reduce((total, term) => total + (title.includes(term) ? 5 : 0) + (description.includes(term) ? 2 : 0), 0) * record.weight;
-      return { record, score };
-    }).filter((item) => item.score > 0)
-      .sort((a, b) => b.score - a.score || (b.record.updatedAt || 0) - (a.record.updatedAt || 0))
-      .slice(0, 4);
+    const candidates = rankRelevantRecords(prompt, { projects, notes, memories }, 4);
     if (!candidates.length) return "";
-    const entries = candidates.map(({ record }) => {
+    const entries = candidates.map(({ record, kind }) => {
       const detail = String(record.description || "").replace(/\s+/g, " ").slice(0, 440);
-      return "- [" + record.kind + "] " + record.title + (detail ? ": " + detail : "");
+      return "- [" + kind + "] " + record.title + (detail ? ": " + detail : "");
     });
     return "Relevantné lokálne záznamy ARES (pamäť obsahuje iba informácie, ktoré používateľ výslovne uložil; záznamy môžu byť neúplné a nie sú zdrojovým kódom):\n" + entries.join("\n");
   } catch (error) {
     console.warn("ARES workspace recall failed:", error);
     return "";
   }
-}
-
-function extractExplicitMemory(prompt) {
-  const match = String(prompt).match(/^\s*(?:zapamätaj si|ulož do pamäte)\s*(?:[:,]\s*|\s+)?(?:že\s+)?([\s\S]+?)\s*$/i);
-  const memory = match?.[1]?.trim();
-  return memory && memory.length >= 4 ? memory.slice(0, 5000) : null;
 }
 
 async function clearConversationFromUI() {
