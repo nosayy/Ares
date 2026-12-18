@@ -48,7 +48,7 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 - [ ] Verify OAuth callback, secure cookies, GitHub API calls and web learning against the deployed backend.
 - [x] Make OAuth state restart-safe with a timestamped HMAC signature bound to an HttpOnly nonce cookie.
 - [x] Replace process-memory GitHub sessions with seven-day AES-256-GCM encrypted HttpOnly cookies; no external database or paid storage required.
-- [x] Require a private `SESSION_SECRET` on production hosting and document key rotation/logout limitations.
+- [x] Require a private `SESSION_SECRET` on production hosting; Render generates a 256-bit value through the Blueprint, with key rotation/logout limitations documented.
 - [ ] Deploy with `SESSION_SECRET` and verify OAuth callback, encrypted cookie, restart recovery and logout on Android.
 
 ## Next priorities
