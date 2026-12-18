@@ -8,6 +8,7 @@ let gemmaConversation = null;
 let gemmaTurnCount = 0;
 let gemmaTools = [];
 let lastGenerationStats = null;
+let lastToolEvidence = [];
 let generationCancelled = false;
 
 const MODEL_F16 = "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
@@ -55,8 +56,28 @@ export function setGemmaTools(tools) {
   gemmaTools = Array.isArray(tools) ? tools : [];
 }
 
+export function summarizeGemmaToolEvidence(toolName, result, durationMs = 0) {
+  const evidence = {
+    name: String(toolName || "unknown"),
+    success: true,
+    durationMs: Math.max(0, Math.round(Number(durationMs) || 0))
+  };
+  if (toolName === "search_local_workspace") {
+    evidence.resultCount = Array.isArray(result?.results) ? result.results.length : 0;
+  } else if (toolName === "get_local_workspace_overview") {
+    evidence.counts = {
+      projects: Number(result?.projects || 0),
+      notes: Number(result?.notes || 0),
+      memories: Number(result?.memories || 0)
+    };
+  }
+  return evidence;
+}
+
 export function getLastGenerationStats() {
-  return lastGenerationStats ? { ...lastGenerationStats } : null;
+  return lastGenerationStats
+    ? { ...lastGenerationStats, toolCalls: (lastGenerationStats.toolCalls || []).map((item) => ({ ...item, counts: item.counts ? { ...item.counts } : undefined })) }
+    : null;
 }
 
 export function cancelLocalGeneration() {
@@ -300,6 +321,7 @@ async function generateGemmaReply(messages, onToken, onStatus = () => {}) {
   if (!lastUser) return "";
   generationCancelled = false;
   lastGenerationStats = null;
+  lastToolEvidence = [];
   if (!gemmaConversation) {
     const initialMessages = buildGemmaInitialMessages(messages);
     const { AutoToolChat } = await import(LITERT_URL);
@@ -314,7 +336,25 @@ async function generateGemmaReply(messages, onToken, onStatus = () => {}) {
         filterChannelContentFromKvCache: true,
         prefillPrefaceOnInit: true
       },
-      tools: gemmaTools,
+      tools: gemmaTools.map((tool) => ({
+        ...tool,
+        execute: async (args) => {
+          const toolStartedAt = performance.now();
+          try {
+            const result = await tool.execute(args);
+            lastToolEvidence.push(summarizeGemmaToolEvidence(tool.name, result, performance.now() - toolStartedAt));
+            return result;
+          } catch (error) {
+            lastToolEvidence.push({
+              name: tool.name,
+              success: false,
+              durationMs: Math.max(0, Math.round(performance.now() - toolStartedAt)),
+              errorType: error?.name || "Error"
+            });
+            throw error;
+          }
+        }
+      })),
       recurringToolCallLimit: 3,
       onToolProgress: (event) => {
         if (event.status === "started") onStatus("ARES číta lokálne údaje: " + event.name);
@@ -373,7 +413,8 @@ async function generateGemmaReply(messages, onToken, onStatus = () => {}) {
     firstTokenMs: firstTokenAt === null ? null : Math.round(firstTokenAt - startedAt),
     totalMs: Math.round(finishedAt - startedAt),
     finishReason,
-    executorStats
+    executorStats,
+    toolCalls: lastToolEvidence.map((item) => ({ ...item, counts: item.counts ? { ...item.counts } : undefined }))
   };
   gemmaTurnCount += 1;
   if (gemmaTurnCount >= MAX_GEMMA_TURNS) {
