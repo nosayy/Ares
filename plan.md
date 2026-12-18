@@ -46,9 +46,9 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 - [x] Keep `APP_URL`, `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` as dashboard-supplied environment variables; have Render generate `SESSION_SECRET`; never commit secret values.
 - [ ] User must create the Render service and set the environment variables; this cannot be completed from a GitHub commit alone.
 - [ ] Verify OAuth callback, secure cookies, GitHub API calls and web learning against the deployed backend.
-- [~] Make OAuth state restart-safe with a timestamped HMAC signature bound to an HttpOnly nonce cookie (implementation committed; CI verification pending).
-- [~] Replace process-memory GitHub sessions with seven-day AES-256-GCM encrypted HttpOnly cookies; no external database or paid storage required (implementation committed; CI verification pending).
-- [~] Require a private `SESSION_SECRET` on production hosting; Render generates a 256-bit value through the Blueprint, with key rotation/logout limitations documented (CI verification pending).
+- [x] Make OAuth state restart-safe with a timestamped HMAC signature bound to an HttpOnly nonce cookie; Node 24 CI passed.
+- [x] Replace process-memory GitHub sessions with seven-day AES-256-GCM encrypted HttpOnly cookies; no external database or paid storage required; Node 24 CI passed.
+- [x] Require a private `SESSION_SECRET` on production hosting; Render generates a 256-bit value through the Blueprint, with key rotation/logout limitations documented; Node 24 CI passed.
 - [x] Set GitHub auth cookies to HttpOnly and SameSite=Lax, enable Secure in production, and retain local HTTP development support.
 - [x] Keep the web-learning fetch timeout active while reading response bodies and enforce a streaming 1.5 MB cap, including after a validated redirect.
 - [x] Add web-safety tests for response-size limits, blocked local/private destinations and public-IP handling.
@@ -81,7 +81,7 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 - Repository files and commits: confirmed through GitHub.
 - Automated Node 24 syntax check: passed in GitHub Actions.
 - Latest previously confirmed Node 24 syntax and behavioral smoke-check workflow: passed on commit `8bab9038f2a8ea70f49f5b64e52d583dea28eb15` (run 50301697276); the run used Node-24-compatible GitHub Actions v7 with no Node 20 deprecation warnings.
-- Backend tests: all ten auth and web-safety tests passed locally on Node.js 22, including HMAC state expiry, AES-256-GCM tamper/key rejection, cross-process restart recovery, HttpOnly/SameSite=Lax/Secure cookies, streamed body-size limits and private-address blocking. Node 24 GitHub Actions verification is still pending; the connected workflow lookup returned no run/status for the latest commits.
+- Backend tests: all ten auth and web-safety tests passed on Node.js 24 in GitHub Actions run 50326082667 (commit `7ee23599de06c572621f1438b2ddcb76cd78d5a5`), as well as locally on Node.js 22. Coverage includes HMAC state expiry, AES-256-GCM tamper/key rejection, cross-process restart recovery, HttpOnly/SameSite=Lax/Secure cookies, streamed body-size limits and private-address blocking. The full syntax check and offline smoke suite also passed.
 - Android install/offline behavior, model-cache detection and local storage: not yet verified on POCO X7 Pro.
 - Local model performance: not tested on POCO X7 Pro; Qwen2.5 1.5B Q4 is the first test candidate.
 
