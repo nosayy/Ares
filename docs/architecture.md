@@ -40,7 +40,7 @@ Task routing and deterministic workflows improve consistency but are not yet a f
 ## Verified learning experiences
 - `src/learning.js` validates and bounds an experience record containing the original user question and assistant answer.
 - An answer is not learned automatically. The user must explicitly press “Uložiť ako overenú skúsenosť” below that answer.
-- The user can also submit a corrected answer. The correction stores the original answer for audit, receives `+"`user-approved-correction`"+` provenance and ranks above ordinary approved examples during retrieval.
+- The user can also submit a corrected answer. The correction stores the original answer for audit, receives `user-approved-correction` provenance and ranks above ordinary approved examples during retrieval.
 - Approved records are stored in the separate IndexedDB `experiences` store, can be reviewed and deleted in the Memory view, and are retrieved with higher relevance weight than ordinary notes.
 - Unapproved candidates are never returned to Gemma. A saved answer is an approved example, not a guarantee of correctness; Gemma must still verify its relevance and current validity.
 - This is persistent retrieval-based learning, not fine-tuning or a change to Gemma's model weights. All records remain local to the browser origin.
