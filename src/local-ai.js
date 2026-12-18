@@ -6,6 +6,8 @@ let activeModelId = null;
 let engineKind = null;
 let gemmaConversation = null;
 let gemmaTurnCount = 0;
+let gemmaTools = [];
+let lastGenerationStats = null;
 
 const MODEL_F16 = "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
 const MODEL_F32 = "Qwen2.5-1.5B-Instruct-q4f32_1-MLC";
@@ -15,21 +17,32 @@ const GEMMA_FILE = "gemma-4-e2b-web.litertlm";
 const GEMMA_SIZE = 2008432640;
 const GEMMA_URL = "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/73d35ec/gemma-4-E2B-it-web.litertlm";
 const WEBLLM_URL = "https://esm.run/@mlc-ai/web-llm@0.2.89";
-const LITERT_URL = "https://cdn.jsdelivr.net/npm/@litert-lm/core@0.18.0/+esm";
+const LITERT_URL = "https://cdn.jsdelivr.net/npm/@litert-lm/core@0.21.0/+esm";
+const GEMMA_SHA256 = "3a08e8d94e23b814ae5414469c370c503813949acb8ceaa17e4ebf8a35af35b5";
+const GEMMA_RUNTIME_VERSION = "0.21.0";
+const MAX_GEMMA_TURNS = 6;
 const MODEL_STORAGE_DIR = "ares-models";
 
-let selectedModelKey = QWEN_KEY;
+let selectedModelKey = GEMMA_KEY;
 try {
   const stored = localStorage.getItem("ares-selected-ai-model");
   if (stored === QWEN_KEY || stored === GEMMA_KEY) selectedModelKey = stored;
 } catch {}
 
 export const LOCAL_MODELS = [
-  { key: QWEN_KEY, name: "Qwen2.5 · 1.5B · Q4", runtime: "WebLLM", size: "približne 1,6–1,9 GB", description: "Súčasný model ARES. Menší nárok na úložisko než Gemma 4 E2B." },
-  { key: GEMMA_KEY, name: "Gemma 4 E2B · WebGPU", runtime: "LiteRT-LM", size: "2,01 GB", description: "Experimentálny webový model od Google. Vyžaduje WebGPU, Chrome a približne 2,2 GB voľného úložiska na stiahnutie." }
+  { key: GEMMA_KEY, name: "Gemma 4 E2B · hlavný asistent", runtime: "LiteRT-LM WebGPU", size: "2,01 GB", description: "Predvolený hlavný asistent ARES. Podporuje lokálne nástroje na čítanie projektov, poznámok a pamäte. Web SDK je stále v predbežnej verzii." },
+  { key: QWEN_KEY, name: "Qwen2.5 · 1.5B · záložný model", runtime: "WebLLM", size: "približne 1,6–1,9 GB", description: "Záložný lokálny model, ak Gemma na zariadení nie je dostupná alebo sa nespustí." }
 ];
 
 export function getSelectedModelKey() { return selectedModelKey; }
+
+export function setGemmaTools(tools) {
+  gemmaTools = Array.isArray(tools) ? tools : [];
+}
+
+export function getLastGenerationStats() {
+  return lastGenerationStats ? { ...lastGenerationStats } : null;
+}
 
 export async function setSelectedModel(key) {
   if (key !== QWEN_KEY && key !== GEMMA_KEY) throw new Error("Vybraný AI model nie je podporovaný.");
@@ -178,7 +191,7 @@ export async function loadLocalModel(onProgress = () => {}) {
         const file = await downloadGemmaFile(onProgress);
         onProgress({ progress: 1, text: "Načítavam LiteRT-LM a pripravujem model pre WebGPU…" });
         const { Engine } = await import(LITERT_URL);
-        engine = await Engine.create({ model: file, mainExecutorSettings: { maxNumTokens: 2048 } });
+        engine = await Engine.create({ model: file, maxNumTokens: 4096 });
         engineKind = "litert";
         gemmaConversation = null;
         gemmaTurnCount = 0;
@@ -219,7 +232,7 @@ export async function resetLocalConversation() {
   gemmaConversation = null;
   gemmaTurnCount = 0;
   try {
-    await current?.delete?.();
+    await current?.close?.();
   } catch (error) {
     console.warn("ARES Gemma conversation cleanup failed:", error);
   }
@@ -232,8 +245,8 @@ export async function unloadLocalModel() {
   engine = null;
   engineKind = null;
   activeModelId = null;
-  if (kind === "litert" && current?.delete) {
-    await current.delete();
+  if (kind === "litert" && current?.close) {
+    await current.close();
   } else if (kind === "webllm") {
     try { await current?.unload?.(); }
     finally {
@@ -243,39 +256,79 @@ export async function unloadLocalModel() {
   }
 }
 
-async function generateGemmaReply(messages, onToken) {
+async function generateGemmaReply(messages, onToken, onStatus = () => {}) {
   const lastUser = [...messages].reverse().find((message) => message.role === "user");
   if (!lastUser) return "";
   if (!gemmaConversation) {
-    const prefaceMessages = messages.slice(0, -1)
-      .filter((message) => ["system", "user", "assistant"].includes(message.role))
+    const initialMessages = messages
+      .filter((message) => ["user", "assistant"].includes(message.role))
+      .slice(-4)
       .map((message) => ({ role: message.role, content: message.content }));
-    gemmaConversation = await engine.createConversation({ preface: { messages: prefaceMessages } });
+    const { AutoToolChat } = await import(LITERT_URL);
+    gemmaConversation = new AutoToolChat({
+      engine,
+      config: {
+        systemMessage: messages.find((message) => message.role === "system")?.content || "",
+        initialMessages,
+        samplerConfig: { temperature: 0.3, p: 0.9, k: 40 },
+        sessionConfig: { maxOutputTokens: 384 },
+        enableConstrainedDecoding: true,
+        filterChannelContentFromKvCache: true,
+        prefillPrefaceOnInit: true
+      },
+      tools: gemmaTools,
+      recurringToolCallLimit: 3,
+      onToolProgress: (event) => {
+        if (event.status === "started") onStatus("ARES číta lokálne údaje: " + event.name);
+        else if (event.status === "completed") onStatus("Lokálne údaje načítané.");
+        else if (event.status === "error") onStatus("Lokálny nástroj zlyhal: " + event.error);
+      }
+    });
     gemmaTurnCount = 0;
   }
+
+  const startedAt = performance.now();
+  let firstTokenAt = null;
   let answer = "";
-  for await (const chunk of gemmaConversation.sendMessageStreaming(lastUser.content)) {
+  let finishReason = null;
+  let executorStats = null;
+  const stream = gemmaConversation.sendMessageStream(lastUser.content);
+  for await (const chunk of stream) {
     for (const item of chunk.content || []) {
       if (item?.type === "text" && item.text) {
+        if (firstTokenAt === null) firstTokenAt = performance.now();
         answer += item.text;
         onToken(answer);
       }
     }
+    if (chunk.finish_reason) {
+      finishReason = chunk.finish_reason;
+      executorStats = chunk.executor_stats || null;
+    }
   }
+
+  const finishedAt = performance.now();
+  lastGenerationStats = {
+    model: "Gemma 4 E2B",
+    firstTokenMs: firstTokenAt === null ? null : Math.round(firstTokenAt - startedAt),
+    totalMs: Math.round(finishedAt - startedAt),
+    finishReason,
+    executorStats
+  };
   gemmaTurnCount += 1;
-  if (gemmaTurnCount >= 4) {
+  if (gemmaTurnCount >= MAX_GEMMA_TURNS) {
     await resetLocalConversation();
   }
   return answer.trim();
 }
 
-export async function generateLocalReply(messages, onToken = () => {}) {
+export async function generateLocalReply(messages, onToken = () => {}, onStatus = () => {}) {
   if (!engine) throw new Error("Najskôr načítaj lokálny AI model.");
   const systemMessages = messages.filter((message) => message.role === "system").slice(0, 1);
   const recentMessages = messages.filter((message) => message.role !== "system").slice(-4);
   const boundedMessages = [...systemMessages, ...recentMessages];
   try {
-    if (engineKind === "litert") return await generateGemmaReply(boundedMessages, onToken);
+    if (engineKind === "litert") return await generateGemmaReply(boundedMessages, onToken, onStatus);
     const chunks = await engine.chat.completions.create({
       messages: boundedMessages,
       temperature: 0.25,
