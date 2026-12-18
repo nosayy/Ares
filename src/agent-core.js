@@ -57,7 +57,7 @@ const WORKSPACE_PATTERN = /\b(m[oô]j|moje|mojom|na[sš]om|tento projekt|tento k
 
 export function classifyAgentTask(prompt) {
   const normalized = normalizeSearchText(prompt);
-  const wantsWorkspaceRecall = /\b(na co si spom[ií]na[sš]|co si pamata[sš]|co sme|co som|povedal som|ulo[zž]il som|ake mam|kolko mam|moj projekt|moje projekty|mojom projekte|o mojom projekte|minul[eé] rozhodnutie)\b/.test(normalized);
+  const wantsWorkspaceRecall = /\b(na co si spom[ií]na[sš]|co si pamata[sš]|co sme sa dohodli|co som povedal|povedal som|ulo[zž]il som|ake mam ulo[zž]en[eé]|kolko mam ulo[zž]en[eé]|minul[eé] rozhodnutie)\b/.test(normalized);
   let selected = wantsWorkspaceRecall ? TASKS.workspace : TASKS.general;
 
   if (!wantsWorkspaceRecall) {
