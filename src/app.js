@@ -53,7 +53,10 @@ async function renderProjects() {
   const filtered = projects.filter((project) => `${project.title} ${project.description}`.toLocaleLowerCase("sk").includes(query));
   const html = filtered.map((project) => `<article class="project-item"><h3>${escapeHTML(project.title)}</h3><p>${escapeHTML(project.description || "Bez popisu.")}</p><div class="item-meta">UPRAVENÉ ${formatDate(project.updatedAt)}</div></article>`).join("");
   $("#all-projects").innerHTML = html || `<div class="empty-state">${query ? "Nenašli sa žiadne zodpovedajúce projekty." : "Zatiaľ nemáš žiadny projekt. Vytvor prvý herný koncept."}</div>`;
-  $("#recent-projects").innerHTML = projects.slice(0, 3).map((project) => `<article class="project-item"><h3>${escapeHTML(project.title)}</h3><p>${escapeHTML(project.description || "Bez popisu.")}</p><div class="item-meta">UPRAVENÉ ${formatDate(project.updatedAt)}</div></article>`).join("") || '<div class="empty-state compact">Zatiaľ tu nemáš žiadny projekt. Začni vytvorením prvého.</div>';
+  const recentProjects = $("#recent-projects");
+  if (recentProjects) {
+    recentProjects.innerHTML = projects.slice(0, 3).map((project) => `<article class="project-item"><h3>${escapeHTML(project.title)}</h3><p>${escapeHTML(project.description || "Bez popisu.")}</p><div class="item-meta">UPRAVENÉ ${formatDate(project.updatedAt)}</div></article>`).join("") || '<div class="empty-state compact">Zatiaľ tu nemáš žiadny projekt. Začni vytvorením prvého.</div>';
+  }
 }
 
 async function renderNotes() {
