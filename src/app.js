@@ -488,7 +488,7 @@ function refreshAIState() {
   $("#ai-model-size").textContent = model.runtime + " · " + model.size + (selectedModelKey === "gemma-4-e2b-web" ? " · LiteRT-LM " + GEMMA_RUNTIME_INFO.version : "");
   $("#ai-model-description").textContent = model.description;
   $("#ai-model-warning").textContent = selectedModelKey === "gemma-4-e2b-web"
-    ? "HLAVNÝ ASISTENT ARES · Gemma 4 E2B beží lokálne cez LiteRT-LM 0.21.0 a WebGPU. Model (2,01 GB) sa ukladá do súkromného OPFS. Má obmedzený kontext 4 096 tokenov, odpoveď do 384 tokenov a dva bezpečné nástroje iba na čítanie lokálnych projektov, poznámok a pamäte. Web SDK je stále predbežná verzia; runtime sa načítava z CDN. Skutočnú rýchlosť, stabilitu a zahrievanie treba ešte zmerať na POCO X7 Pro."
+    ? "HLAVNÝ ASISTENT ARES · Gemma 4 E2B beží lokálne cez LiteRT-LM 0.21.0 a WebGPU. Model (2,01 GB) sa ukladá do súkromného OPFS. Má obmedzený kontext 4 096 tokenov, odpoveď do 384 tokenov a dva nástroje iba na čítanie lokálnych údajov a tri obmedzené nástroje na čítanie a navrhovanie opráv vybraných zdrojových modulov; každá zmena vyžaduje tvoje schválenie. Web SDK je stále predbežná verzia; runtime sa načítava z CDN. Skutočnú rýchlosť, stabilitu a zahrievanie treba ešte zmerať na POCO X7 Pro."
     : "ZÁLOŽNÝ ASISTENT · Qwen2.5 sa načítava cez WebLLM a ukladá do cache prehliadača. Použi ho, ak sa Gemma nespustí alebo potrebuješ alternatívu. Prvé stiahnutie vyžaduje internet a dostatok voľnej pamäte.";
   $("#load-ai-model").disabled = ready || aiBusy || aiCacheStatus.checking;
   $("#load-ai-model").textContent = ready ? "Model je načítaný" : aiBusy ? "Načítavam…" : aiCacheStatus.checking ? "Overujem model…" : aiCacheStatus.cached ? "Spustiť uložený model" : "Stiahnuť a spustiť AI";
