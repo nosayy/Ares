@@ -402,6 +402,7 @@ export async function generateLocalReply(messages, onToken = () => {}, onStatus 
     }
     return String(answer || "").trim();
   } catch (error) {
+    if (error?.name === "AbortError") throw error;
     throw readableError(error, "generovanie odpovede zlyhalo");
   }
 }
