@@ -137,6 +137,8 @@ assert.ok(storage.includes("requestPersistentStorage"), "ARES should request per
 assert.ok(appSource.includes("restoreAIConversation()") && appSource.includes("persistAIConversation()"), "Chat history must survive app restarts using local IndexedDB");
 assert.ok(appSource.includes("buildVerifiedExperience") && appSource.includes('action === "save-experience"'), "An answer becomes a learning example only after explicit user approval");
 assert.ok(appSource.includes("buildVerifiedCorrection") && appSource.includes('action === "correct-experience"') && appSource.includes("Uložiť opravu"), "Users must be able to submit an explicit corrected answer for future retrieval");
+assert.ok(appSource.includes("findRelevantWorkspaceContext(prompt, task.requiresWorkspaceContext)") && appSource.includes("includeWorkspace = false"), "Approved learning experiences must be checked for every task, while full workspace records remain opt-in");
+assert.ok(agentCoreSource.includes("uprednostni jeho používateľom potvrdený postup"), "Gemma must be instructed to prefer approved corrections over ordinary examples");
 assert.ok(appSource.includes('listRecords("experiences")') && htmlSource.includes('id="experiences-list"'), "Approved learning experiences must be retrievable and manageable in the memory view");
 assert.ok(appSource.includes("findRelevantWorkspaceContext(prompt)") && appSource.includes('listRecords("memories")'), "The assistant must retrieve relevant local memories, projects and notes for context");
 assert.ok(memory.includes("export function extractExplicitMemory(prompt)"), "The user must be able to explicitly save a memory without model hallucination");
