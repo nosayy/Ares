@@ -249,6 +249,23 @@ export async function loadLocalModel(onProgress = () => {}) {
   finally { enginePromise = null; }
 }
 
+export function buildGemmaInitialMessages(messages) {
+  const conversationMessages = messages.filter((message) => ["user", "assistant"].includes(message.role));
+  let lastUserIndex = -1;
+  for (let index = conversationMessages.length - 1; index >= 0; index -= 1) {
+    if (conversationMessages[index].role === "user") {
+      lastUserIndex = index;
+      break;
+    }
+  }
+  const previousMessages = lastUserIndex >= 0
+    ? conversationMessages.slice(0, lastUserIndex)
+    : conversationMessages;
+  return previousMessages
+    .slice(-4)
+    .map((message) => ({ role: message.role, content: message.content }));
+}
+
 export async function resetLocalConversation() {
   const current = gemmaConversation;
   gemmaConversation = null;
@@ -284,10 +301,7 @@ async function generateGemmaReply(messages, onToken, onStatus = () => {}) {
   generationCancelled = false;
   lastGenerationStats = null;
   if (!gemmaConversation) {
-    const initialMessages = messages
-      .filter((message) => ["user", "assistant"].includes(message.role))
-      .slice(-4)
-      .map((message) => ({ role: message.role, content: message.content }));
+    const initialMessages = buildGemmaInitialMessages(messages);
     const { AutoToolChat } = await import(LITERT_URL);
     gemmaConversation = new AutoToolChat({
       engine,
