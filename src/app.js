@@ -191,9 +191,14 @@ function renderAIPerformance() {
   const firstToken = stats.firstTokenMs === null ? "nezistený" : (stats.firstTokenMs / 1000).toFixed(2) + " s";
   const total = (stats.totalMs / 1000).toFixed(2) + " s";
   summary.textContent = "Prvý token: " + firstToken + " · Celá odpoveď: " + total;
-  detail.textContent = "Gemma 4 E2B · LiteRT-LM " + GEMMA_RUNTIME_INFO.version + " · " +
-    (stats.finishReason === "max_tokens" ? "Dosiahnutý limit výstupu; pri dôležitej odpovedi požiadaj o pokračovanie." :
-      stats.finishReason === "stop" ? "Generovanie ukončené modelom." : "Lokálne streamovanie odpovede.");
+  const finishLabel = stats.finishReason === "max_tokens"
+    ? "Dosiahnutý limit výstupu; pri dôležitej odpovedi požiadaj o pokračovanie."
+    : stats.finishReason === "stop" ? "Generovanie ukončené modelom." : "Lokálne streamovanie odpovede.";
+  const toolLabel = (stats.toolCalls || []).length
+    ? "Nástroje: " + stats.toolCalls.map((item) => item.name + (item.success ? " ✓" : " ✕") +
+      (typeof item.resultCount === "number" ? " · " + item.resultCount + " výsledkov" : "")).join(", ")
+    : "Nástroje: bez volania";
+  detail.textContent = "Gemma 4 E2B · LiteRT-LM " + GEMMA_RUNTIME_INFO.version + " · " + finishLabel + " · " + toolLabel;
 }
 
 function appendAIMessage(role, text) {
