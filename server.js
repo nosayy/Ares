@@ -8,6 +8,7 @@ import {
   consumeOAuthState,
   createOAuthState,
   createSessionCookie,
+  getCookieOptions,
   getRedirectUri,
   isAllowedRequestOrigin,
   isSessionSecretConfigured,
@@ -23,19 +24,8 @@ const PROVIDER_AUTHORIZE_URL = "https://github.com/login/oauth/authorize";
 const PROVIDER_TOKEN_URL = "https://github.com/login/oauth/access_token";
 const PROVIDER_SCOPE = "repo read:user";
 
-const BASE_COOKIE_OPTIONS = {
-  httpOnly: true,
-  secure: true,
-  sameSite: "none",
-  path: "/"
-};
-
-const STATE_COOKIE_BASE = {
-  httpOnly: true,
-  secure: true,
-  sameSite: "none",
-  path: "/auth/callback"
-};
+const BASE_COOKIE_OPTIONS = getCookieOptions();
+const STATE_COOKIE_BASE = getCookieOptions("/auth/callback");
 
 const app = express();
 app.set("trust proxy", 1);
