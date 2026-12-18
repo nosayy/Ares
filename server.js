@@ -43,6 +43,11 @@ app.set("trust proxy", 1);
 app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
 
+// Platform-neutral readiness probe for managed Node.js hosting.
+app.get("/health", (_req, res) => {
+  res.status(200).json({ status: "ok", service: "ares-api" });
+});
+
 function isValidRepoSegment(value) {
   return typeof value === "string" && /^[a-zA-Z0-9._-]{1,100}$/.test(value);
 }
