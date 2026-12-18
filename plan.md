@@ -180,3 +180,17 @@ See [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/sec
 - [x] Add regression tests for correction validation, provenance, ranking priority and UI wiring.
 - [ ] Verify correction flow and persistence on POCO X7 Pro after Pages deployment.
 - [ ] Add a bounded review queue for repeated failures before considering any model-weight training.
+
+
+## Gemma self-code editing — guarded first milestone
+- [x] Add a strict allowlist for five non-critical ARES source modules; keep app orchestration, persistence, inference and security controls protected.
+- [x] Give Gemma tools to list and read allowed ARES source modules.
+- [x] Add exact-text patch proposals that are stored as pending and cannot modify source files by themselves.
+- [x] Add a dedicated Kód ARES screen with escaped before/after previews and explicit approve/reject actions.
+- [x] On approval, verify the original snippet is unique, preserve the previous source revision and store the change in a local IndexedDB working copy.
+- [x] Allow the user to download the approved modified source file.
+- [x] Keep generated code execution, live hot-patching, GitHub writes and automatic deployment disabled.
+- [x] Add regression tests for allowlist boundaries, exact patching, ambiguity rejection and the approval gate.
+- [ ] Verify IndexedDB v4→v5 migration, code proposal review and file download on POCO X7 Pro.
+- [ ] Add one-click rollback and isolated test execution only after a dedicated sandbox and resource limits are implemented.
+- Note: this is controlled source patching into a local working copy, not unrestricted autonomous self-modification. The running ARES deployment is not changed.
