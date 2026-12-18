@@ -79,7 +79,7 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 - Repository files and commits: confirmed through GitHub.
 - Automated Node 24 syntax check: passed in GitHub Actions.
 - Latest previously confirmed Node 24 syntax and behavioral smoke-check workflow: passed on commit `8bab9038f2a8ea70f49f5b64e52d583dea28eb15` (run 50301697276); the run used Node-24-compatible GitHub Actions v7 with no Node 20 deprecation warnings.
-- Backend auth tests for HMAC OAuth state, AES-256-GCM cookie integrity, key mismatch, expiry and cross-process restart behavior are committed; the connected GitHub workflow lookup returned no run/status for the latest backend-auth commits, so this new test suite is not yet verified.
+- Backend auth tests: all six tests passed locally on Node.js 22, including HMAC state expiry, AES-256-GCM tamper/key rejection, cross-process restart recovery and HttpOnly/SameSite=Lax/Secure cookie policy. Node 24 GitHub Actions verification is still pending; the connected workflow lookup returned no run/status for the latest commits.
 - Android install/offline behavior, model-cache detection and local storage: not yet verified on POCO X7 Pro.
 - Local model performance: not tested on POCO X7 Pro; Qwen2.5 1.5B Q4 is the first test candidate.
 
