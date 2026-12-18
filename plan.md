@@ -40,12 +40,21 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 - [x] Check WebLLM persistent cache for the device-compatible model variant before startup; show a dedicated launch action when model weights are already stored.
 - [x] Allow cached-model startup while offline, subject to browser availability of the WebLLM runtime and small support files.
 
+## Backend deployment foundation
+- [x] Add a Render Blueprint for the existing Express backend, using Node 24, the `PORT` environment variable, and an HTTP readiness check.
+- [x] Add `/health` so managed hosting can verify that the backend process is ready.
+- [x] Keep `APP_URL`, `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` as dashboard-supplied environment variables; never commit their values.
+- [ ] User must create the Render service and set the environment variables; this cannot be completed from a GitHub commit alone.
+- [ ] Verify OAuth callback, secure cookies, GitHub API calls and web learning against the deployed backend.
+- [ ] Decide whether persistent session storage is required before relying on long-lived GitHub connections; current OAuth sessions are process-memory only and are lost on restart.
+
 ## Next priorities
-1. **Verify Gemma on POCO X7 Pro:** confirm model startup, tool calls, Slovak answer quality, first-token latency, total latency, memory pressure, heat and stability; compare the same prompts with Qwen.
-2. **Harden the Gemma runtime:** verify LiteRT-LM 0.21.0 compatibility on Android Chrome, test cancel/recovery, and bundle or reliably cache the runtime for offline startup.
-3. **Improve local knowledge retrieval:** add a dedicated project/source index and later benchmark local embeddings; do not load full projects into every prompt.
-4. **Add safe agent actions:** introduce explicit approval for creating/editing project files, checkpoints, cancellation and evidence-backed test execution.
-5. **Build game-development workflows:** project planning, architecture, code editing, QA and visual review after the agent safety boundary is proven.
+1. **Deploy and verify the optional Node backend:** create the Render service from `render.yaml`, configure `APP_URL` and GitHub OAuth secrets, then verify the OAuth callback and API from Android.
+2. **Verify Gemma on POCO X7 Pro:** confirm model startup, tool calls, Slovak answer quality, first-token latency, total latency, memory pressure, heat and stability; compare the same prompts with Qwen.
+3. **Harden the Gemma runtime:** verify LiteRT-LM 0.21.0 compatibility on Android Chrome, test cancel/recovery, and bundle or reliably cache the runtime for offline startup.
+4. **Improve local knowledge retrieval:** add a dedicated project/source index and later benchmark local embeddings; do not load full projects into every prompt.
+5. **Add safe agent actions:** introduce explicit approval for creating/editing project files, checkpoints, cancellation and evidence-backed test execution.
+6. **Build game-development workflows:** project planning, architecture, code editing, QA and visual review after the agent safety boundary is proven.
 
 ## Critical blockers and limitations
 - The PWA shell is deployed on GitHub Pages; actual Android installation and offline behavior still require device verification.
