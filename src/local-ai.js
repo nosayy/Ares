@@ -73,7 +73,8 @@ export function summarizeGemmaToolEvidence(toolName, result, durationMs = 0) {
     evidence.counts = {
       projects: Number(result?.projects || 0),
       notes: Number(result?.notes || 0),
-      memories: Number(result?.memories || 0)
+      memories: Number(result?.memories || 0),
+      experiences: Number(result?.experiences || 0)
     };
   }
   return evidence;
