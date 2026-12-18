@@ -38,7 +38,7 @@ const resourceMonitor = readFileSync(path.resolve(root, "src/resource-monitor.js
 assert.ok(resourceMonitor.includes("performance.memory"), "Resource monitor must report browser-exposed JavaScript heap usage");
 assert.ok(resourceMonitor.includes("measureUserAgentSpecificMemory"), "Resource monitor should use the page memory API when the browser permits it");
 assert.ok(htmlSource.includes("JS HEAP ARES") && htmlSource.includes("RAM ZARIADENIA"), "Monitor labels must distinguish app heap from approximate device RAM");
-assert.ok(!css.includes(".resource-monitor{position:relative;flex:none}\\n.resource-monitor-toggle", css.indexOf("/* Compact live device monitor")));
+assert.equal(css.split(".resource-monitor{position:relative;flex:none}").length - 1, 1, "Resource monitor styles must not be duplicated");
 assert.ok(resourceMonitor.includes("navigator.deviceMemory"), "Resource monitor must show the browser-provided device RAM estimate");
 assert.ok(resourceMonitor.includes("bez % záťaže"), "Resource monitor must not invent CPU utilization values");
 assert.ok(resourceMonitor.includes("% záťaže skryté"), "Resource monitor must not invent GPU utilization values");
