@@ -77,7 +77,7 @@ assert.equal(sourceRead.content, "export const version = 1;", "Gemma must read s
 const proposalResult = await codeTools[2].execute({ path: "src/agent-core.js", summary: "Zvýšenie verzie v ukážkovom module.", oldText: "version = 1", newText: "version = 2" });
 assert.equal(proposalResult.status, "pending-user-approval", "A code edit must remain pending until user approval");
 assert.equal(codeProposalRecords.length, 1, "The proposal tool may persist a pending review record");
-assert.throws(() => codeTools[1].execute({ path: "src/storage.js" }), /nie je povolené/, "Gemma must not read protected source modules");
+await assert.rejects(() => codeTools[1].execute({ path: "src/storage.js" }), /nie je povolené/, "Gemma must not read protected source modules");
 
 const restoredGemmaHistory = buildGemmaInitialMessages([
   { role: "user", content: "Predchádzajúca otázka" },
