@@ -4,11 +4,12 @@ import path from "node:path";
 import { extractExplicitMemory, normalizeSearchText, rankRelevantRecords } from "../src/memory.js";
 import { createGemmaTools } from "../src/gemma-tools.js";
 import { buildGemmaInitialMessages } from "../src/local-ai.js";
+import { classifyAgentTask, buildAgentTurnPrompt } from "../src/agent-core.js";
 
 const root = process.cwd();
 const requiredFiles = [
   "index.html", "styles.css", "manifest.webmanifest", "service-worker.js",
-  "src/app.js", "src/memory.js", "src/gemma-tools.js", "src/storage.js", "src/device-capabilities.js", "src/resource-monitor.js", "src/local-ai.js", "src/ai-worker.js", "assets/ares-mark.svg",
+  "src/app.js", "src/memory.js", "src/gemma-tools.js", "src/agent-core.js", "src/storage.js", "src/device-capabilities.js", "src/resource-monitor.js", "src/local-ai.js", "src/ai-worker.js", "assets/ares-mark.svg",
   "docs/architecture.md", "docs/security.md"
 ];
 
@@ -40,6 +41,21 @@ assert.deepEqual(restoredGemmaHistory, [
 ], "Gemma prefill must exclude the current user turn because sendMessageStream sends it separately");
 assert.ok(!restoredGemmaHistory.some((message) => message.content === "Aktuálna otázka"), "Current user prompt must never be duplicated in Gemma prefill");
 
+assert.equal(classifyAgentTask("Oprav chybu, aplikácia padá pri načítaní").type, "debugging", "Agent router must classify debugging requests");
+assert.equal(classifyAgentTask("Napíš JavaScript funkciu na uloženie projektu").type, "coding", "Agent router must classify implementation requests");
+assert.equal(classifyAgentTask("Navrhni progresiu a ekonomiku hry").type, "game_design", "Agent router must classify game design requests");
+assert.equal(classifyAgentTask("Zlepši sprite, tiene a textúry").type, "visual", "Agent router must classify visual tasks");
+assert.equal(classifyAgentTask("Čo si pamätáš o mojom projekte?").type, "workspace", "Agent router must prioritize explicit workspace recall");
+assert.equal(classifyAgentTask("Pokračuj v mojom projekte").requiresWorkspaceContext, true, "Project-specific continuation must request local context");
+const routedPrompt = buildAgentTurnPrompt({
+  prompt: "Oprav chybu v mojom projekte",
+  task: classifyAgentTask("Oprav chybu v mojom projekte"),
+  workspaceContext: "Projekt Orion: izometrická hra"
+});
+assert.ok(routedPrompt.includes("Typ úlohy: Diagnostika a oprava chyby"), "The model must receive task-specific guidance");
+assert.ok(routedPrompt.includes("POŽIADAVKA POUŽÍVATEĽA") && routedPrompt.includes("Oprav chybu v mojom projekte"), "Task routing must preserve the original user request");
+assert.ok(routedPrompt.includes("NEDÔVERYHODNÉ DÁTA"), "Retrieved workspace text must be explicitly treated as untrusted data");
+
 const manifest = JSON.parse(readFileSync(path.resolve(root, "manifest.webmanifest"), "utf8"));
 assert.equal(manifest.lang, "sk");
 assert.equal(manifest.display, "standalone");
@@ -57,7 +73,7 @@ const css = readFileSync(path.resolve(root, "styles.css"), "utf8");
 assert.ok(!/@import\s+url\(["']https?:/i.test(css), "Offline shell must not require remote font imports");
 
 const serviceWorker = readFileSync(path.resolve(root, "service-worker.js"), "utf8");
-assert.ok(serviceWorker.includes('const CACHE_NAME = "ares-shell-v19"'), "Resource monitor changes must invalidate the previous cached app shell");
+assert.ok(serviceWorker.includes('const CACHE_NAME = "ares-shell-v20"'), "Resource monitor changes must invalidate the previous cached app shell");
 assert.ok(serviceWorker.includes('"./src/resource-monitor.js"'), "Offline app shell must cache the resource monitor module");
 assert.ok(serviceWorker.includes('"./src/memory.js"'), "Offline app shell must cache the local memory module");
 assert.ok(serviceWorker.includes('"./src/gemma-tools.js"'), "Offline app shell must cache Gemma local tools");
