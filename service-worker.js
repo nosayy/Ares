@@ -1,4 +1,4 @@
-const CACHE_NAME = "ares-shell-v21";
+const CACHE_NAME = "ares-shell-v22";
 const APP_SHELL = [
   "./",
   "./index.html",
