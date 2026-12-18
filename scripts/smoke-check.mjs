@@ -5,7 +5,7 @@ import path from "node:path";
 const root = process.cwd();
 const requiredFiles = [
   "index.html", "styles.css", "manifest.webmanifest", "service-worker.js",
-  "src/app.js", "src/storage.js", "src/device-capabilities.js", "src/local-ai.js", "assets/ares-mark.svg",
+  "src/app.js", "src/storage.js", "src/device-capabilities.js", "src/local-ai.js", "src/ai-worker.js", "assets/ares-mark.svg",
   "docs/architecture.md", "docs/security.md"
 ];
 
@@ -31,6 +31,7 @@ assert.ok(!/@import\s+url\(["']https?:/i.test(css), "Offline shell must not requ
 
 const localAI = readFileSync(path.resolve(root, "src/local-ai.js"), "utf8");
 const appSource = readFileSync(path.resolve(root, "src/app.js"), "utf8");
+assert.ok(localAI.includes("CreateWebWorkerMLCEngine"), "Local AI inference must run in a dedicated worker to keep the UI responsive");
 assert.ok(localAI.includes("hasModelInCache"), "Local AI must check the persistent model cache");
 assert.ok(localAI.includes("checkLocalModelCache"), "Local AI must expose a cache status check");
 assert.ok(appSource.includes("Spustiť stiahnutý model"), "App must offer a launch action for a cached model");
