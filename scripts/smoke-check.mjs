@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { extractExplicitMemory, normalizeSearchText, rankRelevantRecords } from "../src/memory.js";
+import { createGemmaTools } from "../src/gemma-tools.js";
 
 const root = process.cwd();
 const requiredFiles = [
   "index.html", "styles.css", "manifest.webmanifest", "service-worker.js",
-  "src/app.js", "src/memory.js", "src/storage.js", "src/device-capabilities.js", "src/resource-monitor.js", "src/local-ai.js", "src/ai-worker.js", "assets/ares-mark.svg",
+  "src/app.js", "src/memory.js", "src/gemma-tools.js", "src/storage.js", "src/device-capabilities.js", "src/resource-monitor.js", "src/local-ai.js", "src/ai-worker.js", "assets/ares-mark.svg",
   "docs/architecture.md", "docs/security.md"
 ];
 
@@ -44,9 +45,10 @@ const css = readFileSync(path.resolve(root, "styles.css"), "utf8");
 assert.ok(!/@import\s+url\(["']https?:/i.test(css), "Offline shell must not require remote font imports");
 
 const serviceWorker = readFileSync(path.resolve(root, "service-worker.js"), "utf8");
-assert.ok(serviceWorker.includes('const CACHE_NAME = "ares-shell-v16"'), "Resource monitor changes must invalidate the previous cached app shell");
+assert.ok(serviceWorker.includes('const CACHE_NAME = "ares-shell-v17"'), "Resource monitor changes must invalidate the previous cached app shell");
 assert.ok(serviceWorker.includes('"./src/resource-monitor.js"'), "Offline app shell must cache the resource monitor module");
 assert.ok(serviceWorker.includes('"./src/memory.js"'), "Offline app shell must cache the local memory module");
+assert.ok(serviceWorker.includes('"./src/gemma-tools.js"'), "Offline app shell must cache Gemma local tools");
 
 const htmlSource = readFileSync(path.resolve(root, "index.html"), "utf8");
 const resourceMonitor = readFileSync(path.resolve(root, "src/resource-monitor.js"), "utf8");
@@ -75,21 +77,44 @@ assert.ok(appSource.includes('action === "edit-memory"') && appSource.includes('
 assert.ok(appSource.includes("requestPersistentStorage()"), "Settings must expose the browser's persistent-storage status");
 assert.ok(htmlSource.includes('id="view-memories"') && htmlSource.includes('data-view="memories"'), "The long-term memory workspace must be navigable");
 assert.ok(htmlSource.includes('data-action="new-memory"') && htmlSource.includes('id="storage-persistence-state"'), "The user must be able to add memories and inspect storage persistence");
-assert.ok(localAI.includes("export async function resetLocalConversation()") && localAI.includes("gemmaTurnCount >= 4"), "Gemma conversation state must reset on chat deletion and periodically bound retained context");
+assert.ok(localAI.includes("export async function resetLocalConversation()") && localAI.includes("gemmaTurnCount >= MAX_GEMMA_TURNS"), "Gemma conversation state must reset on chat deletion and periodically bound retained context");
+
+const fakeWorkspace = {
+  projects: [{ id: "p1", title: "Orion", description: "Izometrická továrenská hra", updatedAt: 4 }],
+  notes: [{ id: "n1", title: "Rustlands", description: "Púštny biom a rudy", updatedAt: 3 }],
+  memories: [{ id: "m1", title: "ARES preferencie", description: "Odpovedaj po slovensky a stručne", updatedAt: 5 }]
+};
+let workspaceWriteAttempts = 0;
+const gemmaTools = createGemmaTools({
+  listRecords: async (store) => fakeWorkspace[store] || [],
+  getWorkspaceCounts: async () => ({ projects: 1, notes: 1, memories: 1 }),
+  saveRecord: async () => { workspaceWriteAttempts += 1; }
+});
+assert.deepEqual(gemmaTools.map((tool) => tool.name), ["search_local_workspace", "get_local_workspace_overview"], "Gemma must receive only the two explicitly approved read-only workspace tools");
+const searchToolResult = await gemmaTools[0].execute({ query: "Orion izometrická", limit: 3 });
+assert.equal(searchToolResult.results[0]?.title, "Orion", "Gemma workspace search must return relevant local project details");
+const overviewToolResult = await gemmaTools[1].execute({});
+assert.equal(overviewToolResult.memories, 1, "Gemma workspace overview must report local memory counts");
+assert.equal(workspaceWriteAttempts, 0, "Gemma's initial tools must not mutate user data");
 
 assert.ok(htmlSource.includes('id="ai-clear-chat"'), "The user must have an explicit control to clear the saved conversation");
-assert.ok(localAI.includes("await current?.delete?.()"), "Gemma conversation sessions must be explicitly disposed before reset");
+assert.ok(localAI.includes("await current?.close?.()"), "Gemma tool chat sessions must be explicitly closed before reset");
 assert.ok(localAI.includes("const recentMessages = messages.filter") && localAI.includes("slice(-4)"), "Both model adapters must receive a bounded recent context window");
-assert.ok(localAI.includes("messages.slice(0, -1)"), "Gemma must restore prior conversation turns after a model reload");
+assert.ok(localAI.includes("initialMessages") && localAI.includes("slice(-4)"), "Gemma must restore a bounded recent conversation context after a model reload");
 assert.ok(localAI.includes("max_tokens: 192"), "Local AI generation must use a conservative mobile token budget");
 assert.ok(localAI.includes("CreateWebWorkerMLCEngine"), "Local AI inference must run in a dedicated worker to keep the UI responsive");
 assert.ok(localAI.includes("hasModelInCache"), "Local AI must check the persistent model cache");
 assert.ok(localAI.includes("checkLocalModelCache"), "Local AI must expose a cache status check");
-assert.ok(localAI.includes("@litert-lm/core@0.18.0"), "Experimental Gemma path must pin the LiteRT-LM web runtime");
+assert.ok(localAI.includes("@litert-lm/core@0.21.0"), "Main Gemma assistant must pin the current LiteRT-LM web runtime");
 assert.ok(localAI.includes("GEMMA_SIZE = 2008432640"), "Gemma web model must validate the expected file size");
 assert.ok(localAI.includes("navigator.storage.getDirectory"), "Gemma model must be stored in origin-private storage");
-assert.ok(localAI.includes("sendMessageStreaming"), "Gemma replies must use the LiteRT-LM streaming API");
-assert.ok(htmlSource.includes('id="ai-model-select"') && htmlSource.includes("Gemma 4 E2B"), "AI model screen must expose the experimental model choice");
+assert.ok(localAI.includes("sendMessageStream"), "Gemma replies must use the current LiteRT-LM streaming API");
+assert.ok(localAI.includes("AutoToolChat") && localAI.includes("recurringToolCallLimit: 3"), "Gemma must use bounded automatic tool calling");
+assert.ok(localAI.includes("maxNumTokens: 4096") && localAI.includes("maxOutputTokens: 384"), "Gemma must use bounded mobile context and output budgets");
+assert.ok(localAI.includes("MODEL_SELECTION_MIGRATION_KEY") && localAI.includes("localStorage.setItem(\"ares-selected-ai-model\", GEMMA_KEY)"), "Existing installs must migrate to Gemma as the default main assistant");
+assert.ok(localAI.includes("GEMMA_SHA256") && localAI.includes("GEMMA_RUNTIME_INFO"), "Gemma artifact provenance and checksum must be recorded");
+assert.ok(htmlSource.includes('id="ai-model-select"') && htmlSource.includes("HLAVNÝ ASISTENT ARES") && htmlSource.includes("záložný model"), "AI model screen must identify Gemma as main and Qwen as fallback");
+assert.ok(htmlSource.includes('id="ai-performance-summary"'), "AI screen must expose actual Gemma response latency metrics");
 assert.ok(htmlSource.includes('id="view-chat"') && htmlSource.includes('id="ai-chat-form"'), "PWA must open with a dedicated chat-first screen");
 assert.ok(appSource.includes('const views = ["chat"'), "Chat must be the primary navigation view");
 assert.ok(appSource.includes('if (syncState) syncState.textContent'), "Network updates must tolerate the removed optional sync-state element");
