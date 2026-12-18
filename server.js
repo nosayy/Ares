@@ -1,4 +1,3 @@
-import crypto from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
@@ -8,12 +7,12 @@ import {
   STATE_COOKIE_NAME,
   consumeOAuthState,
   createOAuthState,
-  deleteSession,
+  createSessionCookie,
   getRedirectUri,
-  getSession,
   isAllowedRequestOrigin,
-  renderOAuthCallbackHtml,
-  saveSession
+  isSessionSecretConfigured,
+  readSessionCookie,
+  renderOAuthCallbackHtml
 } from "./server/oauthHelpers.js";
 import { assertSafePublicUrl, extractReadableWebContent } from "./server/webSafety.js";
 
@@ -90,13 +89,12 @@ function requireOriginForMutation(req, res, next) {
 
 function requireGitHubSession(req, res, next) {
   const sid = req.cookies?.[SESSION_COOKIE_NAME];
-  const session = getSession(sid);
+  const session = readSessionCookie(sid);
   if (!session?.accessToken) {
     res.status(401).json({ error: "GitHub nie je pripojený. Pripoj svoj účet v časti GitHub." });
     return;
   }
   req.githubSession = session;
-  req.githubSessionId = sid;
   next();
 }
 
@@ -107,6 +105,11 @@ app.get("/api/auth/url", (_req, res) => {
       configured: false,
       error: "GITHUB_CLIENT_ID nie je nastavené v Secrets. Môžeš zadať GitHub OAuth údaje v nastaveniach alebo sa pripojiť cez bezpečný osobný token relácie."
     });
+    return;
+  }
+
+  if (!isSessionSecretConfigured()) {
+    res.status(503).json({ configured: false, error: "Na hostingu nastav SESSION_SECRET s aspoň 32 znakmi." });
     return;
   }
 
@@ -165,9 +168,8 @@ app.get(["/auth/callback", "/auth/callback/"], async (req, res) => {
       ? { login: userData.login, name: userData.name || userData.login, avatarUrl: userData.avatar_url || "" }
       : null;
 
-    const sessionId = crypto.randomBytes(32).toString("hex");
-    saveSession(sessionId, { accessToken: tokenData.access_token, mode: "oauth", user });
-    res.cookie(SESSION_COOKIE_NAME, sessionId, {
+    const sessionCookie = createSessionCookie({ accessToken: tokenData.access_token, mode: "oauth", user });
+    res.cookie(SESSION_COOKIE_NAME, sessionCookie, {
       ...BASE_COOKIE_OPTIONS,
       maxAge: 7 * 24 * 60 * 60 * 1000
     });
@@ -180,7 +182,7 @@ app.get(["/auth/callback", "/auth/callback/"], async (req, res) => {
 
 app.get("/api/auth/status", (req, res) => {
   const sid = req.cookies?.[SESSION_COOKIE_NAME];
-  const session = getSession(sid);
+  const session = readSessionCookie(sid);
   res.json({
     connected: Boolean(session?.accessToken),
     mode: session?.mode || null,
@@ -191,12 +193,15 @@ app.get("/api/auth/status", (req, res) => {
 
 app.post("/api/auth/logout", requireOriginForMutation, (req, res) => {
   const sid = req.cookies?.[SESSION_COOKIE_NAME];
-  deleteSession(sid);
   res.clearCookie(SESSION_COOKIE_NAME, BASE_COOKIE_OPTIONS);
   res.json({ ok: true });
 });
 
 app.post("/api/github/token-session", requireOriginForMutation, async (req, res) => {
+  if (!isSessionSecretConfigured()) {
+    res.status(503).json({ error: "Na hostingu nastav SESSION_SECRET s aspoň 32 znakmi." });
+    return;
+  }
   const token = typeof req.body?.token === "string" ? req.body.token.trim() : "";
   if (token.length < 10 || token.length > 300) {
     res.status(400).json({ error: "Zadaj platný GitHub Personal Access Token." });
@@ -209,9 +214,8 @@ app.post("/api/github/token-session", requireOriginForMutation, async (req, res)
       return;
     }
     const user = { login: data.login, name: data.name || data.login, avatarUrl: data.avatar_url || "" };
-    const sessionId = crypto.randomBytes(32).toString("hex");
-    saveSession(sessionId, { accessToken: token, mode: "pat", user });
-    res.cookie(SESSION_COOKIE_NAME, sessionId, {
+    const sessionCookie = createSessionCookie({ accessToken: token, mode: "pat", user });
+    res.cookie(SESSION_COOKIE_NAME, sessionCookie, {
       ...BASE_COOKIE_OPTIONS,
       maxAge: 7 * 24 * 60 * 60 * 1000
     });
