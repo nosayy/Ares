@@ -42,10 +42,10 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 
 ## Next priorities
 1. **Verify on POCO X7 Pro:** test v1-to-v3 IndexedDB migration, memory save/edit/delete, explicit “Zapamätaj si…” commands, chat restore/clear and model responses with retrieved memory.
-3. **Offline verification:** the PWA shell and data are local, but model runtimes are imported from CDNs; test airplane-mode startup and then bundle/cache all runtime dependencies if needed.
-4. **Semantic retrieval:** benchmark a small local embedding model only after lexical memory retrieval is proven useful and its extra RAM/battery cost is measured.
-5. **Agent foundation:** define tool permissions, project workspace boundaries, resumable task state and evidence journal.
-6. **Studio workflows and GitHub integration:** game design, architecture, code editing, QA, visual review and safe repository actions.
+2. **Offline verification:** the PWA shell and data are local, but model runtimes are imported from CDNs; test airplane-mode startup and then bundle/cache all runtime dependencies if needed.
+3. **Semantic retrieval:** benchmark a small local embedding model only after lexical memory retrieval is proven useful and its extra RAM/battery cost is measured.
+4. **Agent foundation:** define tool permissions, project workspace boundaries, resumable task state and evidence journal.
+5. **Studio workflows and GitHub integration:** game design, architecture, code editing, QA, visual review and safe repository actions.
 
 ## Critical blockers and limitations
 - The PWA shell is deployed on GitHub Pages; actual Android installation and offline behavior still require device verification.
