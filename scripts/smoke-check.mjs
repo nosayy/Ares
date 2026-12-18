@@ -95,6 +95,9 @@ assert.deepEqual(searchEvidence, { name: "search_local_workspace", success: true
 assert.ok(!("description" in searchEvidence.records[0]), "Evidence summaries must never copy full private record descriptions into chat");
 const overviewEvidence = summarizeGemmaToolEvidence("get_local_workspace_overview", { projects: 2, notes: 3, memories: 1, experiences: 0 }, 4);
 assert.deepEqual(overviewEvidence.counts, { projects: 2, notes: 3, memories: 1, experiences: 0 }, "Workspace overview evidence must preserve only verified aggregate counts");
+const proposalEvidence = summarizeGemmaToolEvidence("propose_ares_code_patch", { proposalId: "patch-1", path: "src/agent-core.js", status: "pending-user-approval" }, 5);
+assert.equal(proposalEvidence.proposalId, "patch-1", "Chat evidence must identify the stored source-code proposal");
+assert.equal(proposalEvidence.status, "pending-user-approval", "Chat evidence must preserve the approval gate status");
 
 assert.equal(classifyAgentTask("Oprav chybu, aplikácia padá pri načítaní").type, "debugging", "Agent router must classify debugging requests");
 assert.equal(classifyAgentTask("Napíš JavaScript funkciu na uloženie projektu").type, "coding", "Agent router must classify implementation requests");
