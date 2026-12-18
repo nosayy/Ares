@@ -8,7 +8,7 @@
     "start": "node server.js",
     "build": "echo 'Static app ready'",
     "lint": "npm run check",
-    "test": "node scripts/smoke-check.mjs",
+    "test": "node --test tests/server-auth.test.js && node scripts/smoke-check.mjs",
     "check": "node --check server.js && node --check server/oauthHelpers.js && node --check server/webSafety.js && node --check --input-type=module < src/app.js && node --check --input-type=module < src/memory.js && node --check --input-type=module < src/gemma-tools.js && node --check --input-type=module < src/code-tools.js && node --check --input-type=module < src/code-workspace.js && node --check --input-type=module < src/github-client.js && node --check --input-type=module < src/web-learning.js && node --check --input-type=module < src/game-sandbox.js && node --check --input-type=module < src/agent-core.js && node --check --input-type=module < src/storage.js && node --check --input-type=module < src/device-capabilities.js && node --check --input-type=module < src/local-ai.js && node --check --input-type=module < src/gemma-worker.js && node --check --input-type=module < src/ai-worker.js && node --check --input-type=module < src/resource-monitor.js && node --check service-worker.js"
   },
   "dependencies": {
