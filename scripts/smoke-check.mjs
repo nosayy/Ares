@@ -4,7 +4,7 @@ import path from "node:path";
 import { extractExplicitMemory, normalizeSearchText, rankRelevantRecords } from "../src/memory.js";
 import { createGemmaTools } from "../src/gemma-tools.js";
 import { buildGemmaInitialMessages } from "../src/local-ai.js";
-import { classifyAgentTask, buildAgentTurnPrompt } from "../src/agent-core.js";
+import { classifyAgentTask, buildAgentTurnPrompt, buildAgentWorkflow } from "../src/agent-core.js";
 
 const root = process.cwd();
 const requiredFiles = [
@@ -55,6 +55,11 @@ const routedPrompt = buildAgentTurnPrompt({
 assert.ok(routedPrompt.includes("Typ úlohy: Diagnostika a oprava chyby"), "The model must receive task-specific guidance");
 assert.ok(routedPrompt.includes("POŽIADAVKA POUŽÍVATEĽA") && routedPrompt.includes("Oprav chybu v mojom projekte"), "Task routing must preserve the original user request");
 assert.ok(routedPrompt.includes("NEDÔVERYHODNÉ DÁTA"), "Retrieved workspace text must be explicitly treated as untrusted data");
+const debuggingWorkflow = buildAgentWorkflow(classifyAgentTask("Oprav chybu v hre"));
+assert.equal(debuggingWorkflow.length, 5, "Debugging workflow must cover symptom, evidence, cause, fix and verification");
+assert.ok(debuggingWorkflow[0].instruction.includes("symptóm"), "Debugging workflow must start from the observed symptom");
+assert.ok(debuggingWorkflow.at(-1).instruction.includes("skutočne vykonaný"), "Agent must distinguish a proposed test from an executed test");
+assert.ok(routedPrompt.includes("PRACOVNÝ POSTUP") && routedPrompt.includes("Najprv urč konkrétny príznak"), "Gemma must receive a structured internal workflow for the task");
 
 const manifest = JSON.parse(readFileSync(path.resolve(root, "manifest.webmanifest"), "utf8"));
 assert.equal(manifest.lang, "sk");
