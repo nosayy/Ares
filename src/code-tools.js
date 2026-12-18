@@ -37,7 +37,7 @@ export function createGemmaCodeTools({ listRecords, saveRecord, fetchSource }) {
         const working = (await listRecords("code-files")).find((item) => item.path === path);
         const content = working?.content ?? await fetchSource(path);
         if (typeof content !== "string" || !content) throw new Error("Zdrojový súbor je prázdny alebo nedostupný.");
-        if (content.length > 14000) throw new Error("Súbor je príliš veľký na bezpečné vloženie do kontextu. Vyžiadaj si menšiu relevantnú časť.");
+        if (content.length > 8000) throw new Error("Súbor je príliš veľký na bezpečné vloženie do kontextu. Vyžiadaj si menšiu relevantnú časť.");
         return { path, version: working ? "local-approved-working-copy" : "deployed-source", content };
       }
     },
