@@ -18,15 +18,29 @@ const GEMMA_SIZE = 2008432640;
 const GEMMA_URL = "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/73d35ec/gemma-4-E2B-it-web.litertlm";
 const WEBLLM_URL = "https://esm.run/@mlc-ai/web-llm@0.2.89";
 const LITERT_URL = "https://cdn.jsdelivr.net/npm/@litert-lm/core@0.21.0/+esm";
-const GEMMA_SHA256 = "3a08e8d94e23b814ae5414469c370c503813949acb8ceaa17e4ebf8a35af35b5";
 const GEMMA_RUNTIME_VERSION = "0.21.0";
+const GEMMA_SHA256 = "3a08e8d94e23b814ae5414469c370c503813949acb8ceaa17e4ebf8a35af35b5";
 const MAX_GEMMA_TURNS = 6;
 const MODEL_STORAGE_DIR = "ares-models";
+const MODEL_SELECTION_MIGRATION_KEY = "ares-gemma-main-migrated-v1";
+
+export const GEMMA_RUNTIME_INFO = Object.freeze({
+  version: GEMMA_RUNTIME_VERSION,
+  artifactBytes: GEMMA_SIZE,
+  sha256: GEMMA_SHA256,
+  sourceRevision: "73d35ec"
+});
 
 let selectedModelKey = GEMMA_KEY;
 try {
-  const stored = localStorage.getItem("ares-selected-ai-model");
-  if (stored === QWEN_KEY || stored === GEMMA_KEY) selectedModelKey = stored;
+  const migrated = localStorage.getItem(MODEL_SELECTION_MIGRATION_KEY) === "1";
+  if (!migrated) {
+    localStorage.setItem("ares-selected-ai-model", GEMMA_KEY);
+    localStorage.setItem(MODEL_SELECTION_MIGRATION_KEY, "1");
+  } else {
+    const stored = localStorage.getItem("ares-selected-ai-model");
+    if (stored === QWEN_KEY || stored === GEMMA_KEY) selectedModelKey = stored;
+  }
 } catch {}
 
 export const LOCAL_MODELS = [
