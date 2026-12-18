@@ -159,6 +159,7 @@ assert.ok(localAI.includes("@litert-lm/core@0.21.0"), "Main Gemma assistant must
 assert.ok(localAI.includes("GEMMA_SIZE = 2008432640"), "Gemma web model must validate the expected file size");
 assert.ok(localAI.includes("navigator.storage.getDirectory"), "Gemma model must be stored in origin-private storage");
 assert.ok(localAI.includes("sendMessageStream"), "Gemma replies must use the current LiteRT-LM streaming API");
+assert.ok(localAI.includes('if (engineKind !== "litert") {\n    lastGenerationStats = null;\n    lastToolEvidence = [];'), "Qwen turns must not display stale Gemma tool evidence");
 assert.ok(localAI.includes("AutoToolChat") && localAI.includes("recurringToolCallLimit: 3"), "Gemma must use bounded automatic tool calling");
 assert.ok(localAI.includes("export function cancelLocalGeneration()") && localAI.includes("gemmaConversation?.cancel()"), "Gemma generation must be cancellable by the user");
 assert.ok(localAI.includes('new DOMException("Generovanie bolo zastavené.", "AbortError")'), "Cancellation must be reported as a distinct non-failure result");
