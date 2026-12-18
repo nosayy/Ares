@@ -63,6 +63,7 @@ const codeProposal = buildCodeProposal({ path: "src/agent-core.js", summary: "Op
 assert.equal(isValidCodeProposal(codeProposal), true, "Valid code patch must pass validation");
 assert.equal(applyCodePatch(sourceSample, codeProposal), "export function answer() {\n  return 2;\n}\n", "Patch must replace its exact source snippet");
 assert.throws(() => applyCodePatch(sourceSample + sourceSample, codeProposal), /viackrát/, "Ambiguous snippets must be rejected");
+assert.throws(() => applyCodePatch("no matching source", codeProposal), /nenachádza/, "Stale patches must be rejected");
 assert.throws(() => buildCodeProposal({ path: "src/app.js", summary: "Zmena zakázaného modulu.", oldText: "a", newText: "b" }), /nie je povolený/, "Protected application modules must not be editable");
 assert.ok(!EDITABLE_ARES_FILES.some((file) => ["src/app.js", "src/storage.js", "src/local-ai.js"].includes(file.path)), "Core orchestration, persistence and inference must remain protected");
 const codeProposalRecords = [];
@@ -72,6 +73,9 @@ const codeTools = createGemmaCodeTools({
   fetchSource: async (path) => path === "src/agent-core.js" ? "export const version = 1;" : ""
 });
 assert.deepEqual(codeTools.map((tool) => tool.name), ["list_ares_source_files", "read_ares_source_file", "propose_ares_code_patch"], "Gemma must receive bounded source listing, reading and proposal tools");
+const sourceList = await codeTools[0].execute({});
+assert.equal(sourceList.files.length, 5, "Gemma source listing must expose exactly five allowlisted modules");
+assert.ok(!sourceList.files.some((item) => item.path === "src/app.js" || item.path === "src/storage.js"), "Protected core files must not appear in the source listing");
 const sourceRead = await codeTools[1].execute({ path: "src/agent-core.js" });
 assert.equal(sourceRead.content, "export const version = 1;", "Gemma must read source before proposing edits");
 const proposalResult = await codeTools[2].execute({ path: "src/agent-core.js", summary: "Zvýšenie verzie v ukážkovom module.", oldText: "version = 1", newText: "version = 2" });
@@ -136,7 +140,7 @@ const css = readFileSync(path.resolve(root, "styles.css"), "utf8");
 assert.ok(!/@import\s+url\(["']https?:/i.test(css), "Offline shell must not require remote font imports");
 
 const serviceWorker = readFileSync(path.resolve(root, "service-worker.js"), "utf8");
-assert.ok(serviceWorker.includes('const CACHE_NAME = "ares-shell-v25"'), "Code workspace changes must invalidate the previous cached app shell");
+assert.ok(serviceWorker.includes('const CACHE_NAME = "ares-shell-v26"'), "Code workspace changes must invalidate the previous cached app shell");
 assert.ok(serviceWorker.includes('"./src/resource-monitor.js"'), "Offline app shell must cache the resource monitor module");
 assert.ok(serviceWorker.includes('"./src/memory.js"'), "Offline app shell must cache the local memory module");
 assert.ok(serviceWorker.includes('"./src/learning.js"'), "Offline app shell must cache the learning module");
