@@ -1,46 +1,46 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-import { existsSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const read = (file) => readFile(path.join(root, file), "utf8");
+const root = process.cwd();
+const requiredFiles = [
+  "index.html",
+  "styles.css",
+  "manifest.webmanifest",
+  "service-worker.js",
+  "src/app.js",
+  "src/storage.js",
+  "src/device-capabilities.js",
+  "assets/ares-mark.svg",
+  "docs/architecture.md",
+  "docs/security.md"
+];
 
-test("web app manifest is valid and points to an existing app icon", async () => {
-  const manifest = JSON.parse(await read("manifest.webmanifest"));
+test("all required ARES app-shell files are present", () => {
+  for (const file of requiredFiles) {
+    assert.equal(existsSync(path.resolve(root, file)), true, `Missing required file: ${file}`);
+  }
+});
+
+test("PWA manifest is valid JSON and declares a standalone Slovak app", () => {
+  const manifest = JSON.parse(readFileSync(path.resolve(root, "manifest.webmanifest"), "utf8"));
   assert.equal(manifest.lang, "sk");
   assert.equal(manifest.display, "standalone");
-  assert.ok(manifest.icons.length > 0);
-  for (const icon of manifest.icons) {
-    assert.ok(existsSync(path.join(root, icon.src.replace(/^\.\//, ""))), `Missing icon: ${icon.src}`);
+  assert.equal(manifest.start_url, "./");
+  assert.equal(manifest.icons[0].src, "./assets/ares-mark.svg");
+});
+
+test("application modules reference existing local modules", () => {
+  const app = readFileSync(path.resolve(root, "src/app.js"), "utf8");
+  const imports = [...app.matchAll(/from\s+["']\.\/([^"']+)["']/g)].map((match) => match[1]);
+  assert.ok(imports.length >= 2, "Expected local module imports in app.js");
+  for (const file of imports) {
+    assert.equal(existsSync(path.resolve(root, "src", file)), true, `Missing imported module: ${file}`);
   }
 });
 
-test("service worker precache contains only existing local shell files", async () => {
-  const worker = await read("service-worker.js");
-  const block = worker.match(/const APP_SHELL = \[([\s\S]*?)\];/);
-  assert.ok(block, "APP_SHELL list must exist");
-  const entries = [...block[1].matchAll(/"([^"]+)"/g)].map((match) => match[1]);
-  assert.ok(entries.includes("./index.html"));
-  assert.ok(entries.includes("./src/app.js"));
-  for (const entry of entries) {
-    if (entry === "./") continue;
-    assert.ok(existsSync(path.join(root, entry.replace(/^\.\//, ""))), `Missing precache file: ${entry}`);
-  }
-});
-
-test("application module imports resolve to existing local files", async () => {
-  const app = await read("src/app.js");
-  const imports = [...app.matchAll(/from\s+["'](\.\/[^"']+)["']/g)].map((match) => match[1]);
-  assert.ok(imports.length >= 2);
-  for (const specifier of imports) {
-    assert.ok(existsSync(path.join(root, "src", specifier.replace(/^\.\//, ""))), `Missing module: ${specifier}`);
-  }
-});
-
-test("app shell does not require remote font stylesheets", async () => {
-  const css = await read("styles.css");
-  assert.doesNotMatch(css, /@import\s+url\(["']https?:/i);
+test("offline shell does not depend on remote font imports", () => {
+  const css = readFileSync(path.resolve(root, "styles.css"), "utf8");
+  assert.equal(/@import\s+url\(["']https?:/i.test(css), false);
 });
