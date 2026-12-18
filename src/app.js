@@ -289,7 +289,10 @@ function openCorrectionEditor(button) {
   cancel.type = "button";
   cancel.className = "text-button";
   cancel.textContent = "Zrušiť";
-  cancel.addEventListener("click", () => form.remove());
+  cancel.addEventListener("click", () => {
+    button.disabled = false;
+    form.remove();
+  });
   actions.append(save, cancel);
   form.append(label, textarea, hint, actions);
   button.insertAdjacentElement("afterend", form);
