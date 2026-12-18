@@ -63,7 +63,12 @@ export function summarizeGemmaToolEvidence(toolName, result, durationMs = 0) {
     durationMs: Math.max(0, Math.round(Number(durationMs) || 0))
   };
   if (toolName === "search_local_workspace") {
-    evidence.resultCount = Array.isArray(result?.results) ? result.results.length : 0;
+    const results = Array.isArray(result?.results) ? result.results : [];
+    evidence.resultCount = results.length;
+    evidence.records = results.slice(0, 4).map((record) => ({
+      type: String(record?.type || "Lokálny záznam").slice(0, 48),
+      title: String(record?.title || "Bez názvu").slice(0, 120)
+    }));
   } else if (toolName === "get_local_workspace_overview") {
     evidence.counts = {
       projects: Number(result?.projects || 0),
@@ -76,7 +81,11 @@ export function summarizeGemmaToolEvidence(toolName, result, durationMs = 0) {
 
 export function getLastGenerationStats() {
   return lastGenerationStats
-    ? { ...lastGenerationStats, toolCalls: (lastGenerationStats.toolCalls || []).map((item) => ({ ...item, counts: item.counts ? { ...item.counts } : undefined })) }
+    ? { ...lastGenerationStats, toolCalls: (lastGenerationStats.toolCalls || []).map((item) => ({
+      ...item,
+      counts: item.counts ? { ...item.counts } : undefined,
+      records: Array.isArray(item.records) ? item.records.map((record) => ({ ...record })) : undefined
+    })) }
     : null;
 }
 
