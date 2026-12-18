@@ -72,8 +72,8 @@
 
       <section class="view" id="view-ai">
         <div class="page-intro"><div class="eyebrow">LOKÁLNE SPRACOVANIE</div><h1>ARES AI</h1><p>Skutočný jazykový model beží priamo v prehliadači na tvojom zariadení. Žiadne platené API ani cloudové odpovede.</p></div>
-        <div class="ai-status-panel"><div class="ai-emblem">✳</div><div class="ai-status-copy"><span class="pill pending" id="ai-state-pill">MODEL NIE JE NAČÍTANÝ</span><h2 id="ai-state-title">Pripravený na prvé spustenie</h2><p id="ai-state-detail">Model Qwen2.5 1.5B Q4 sa stiahne až po tvojom potvrdení. Očakávaj približne 1–2 GB dát; presná veľkosť závisí od balíka. Prvé načítanie vyžaduje internet a WebGPU.</p></div></div>
-        <div class="ai-model-actions"><div><strong>Qwen2.5 · 1.5B · Q4</strong><small>Malý testovací model · odhad VRAM približne 1,63 GB podľa katalógu WebLLM</small></div><button class="primary-button" id="load-ai-model">Stiahnuť a spustiť AI</button></div>
+        <div class="ai-status-panel"><div class="ai-emblem">✳</div><div class="ai-status-copy"><span class="pill pending" id="ai-state-pill">MODEL NIE JE NAČÍTANÝ</span><h2 id="ai-state-title">Pripravený na prvé spustenie</h2><p id="ai-state-detail">Model Qwen2.5 1.5B Q4 sa stiahne až po tvojom potvrdení. ARES vyberie variant podľa podpory GPU. Prvé načítanie vyžaduje internet a WebGPU.</p></div></div>
+        <div class="ai-model-actions"><div><strong>Qwen2.5 · 1.5B · Q4</strong><small>ARES automaticky vyberie variant podľa podpory GPU. Odhad VRAM približne 1,63–1,89 GB.</small></div><button class="primary-button" id="load-ai-model">Stiahnuť a spustiť AI</button></div>
         <div class="ai-progress" id="ai-progress-wrap" hidden><div class="ai-progress-track"><span id="ai-progress-bar"></span></div><small id="ai-progress-text">Pripravujem…</small></div>
         <div class="ai-chat-panel">
           <div class="ai-chat-heading"><div><div class="eyebrow">LOKÁLNY ASISTENT</div><h2>Rozhovor s ARES</h2></div><span class="ai-local-label"><span class="status-dot"></span> V zariadení</span></div>
