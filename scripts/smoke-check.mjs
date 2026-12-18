@@ -134,6 +134,18 @@ assert.equal(searchToolResult.results[0]?.title, "Orion", "Gemma workspace searc
 const overviewToolResult = await gemmaTools[1].execute({});
 assert.equal(overviewToolResult.memories, 1, "Gemma workspace overview must report local memory counts");
 assert.equal(workspaceWriteAttempts, 0, "Gemma's initial tools must not mutate user data");
+const evidenceSummary = summarizeGemmaToolEvidence("search_local_workspace", {
+  results: [
+    { type: "Projekt", title: "Orion", description: "Privátny obsah sa nemá kopírovať do dôkazov." },
+    { type: "Poznámka", title: "Rustlands", description: "Ani tento text sa nemá kopírovať." }
+  ]
+}, 12.6);
+assert.equal(evidenceSummary.resultCount, 2, "Evidence must record the exact number of local search results");
+assert.deepEqual(evidenceSummary.records, [
+  { type: "Projekt", title: "Orion" },
+  { type: "Poznámka", title: "Rustlands" }
+], "Evidence summaries may expose bounded titles and types, but not private descriptions");
+assert.ok(!JSON.stringify(evidenceSummary).includes("Privátny obsah"), "Evidence must not copy private record descriptions");
 
 assert.ok(htmlSource.includes('id="ai-clear-chat"'), "The user must have an explicit control to clear the saved conversation");
 assert.ok(localAI.includes("await current?.close?.()"), "Gemma tool chat sessions must be explicitly closed before reset");
