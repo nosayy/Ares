@@ -12,7 +12,7 @@ ARES can run as a static PWA on GitHub Pages or as a full-stack Node.js app. The
    - `APP_URL`: the exact public HTTPS URL assigned to the ARES web service, without a trailing slash.
    - `GITHUB_CLIENT_ID`: OAuth App client ID.
    - `GITHUB_CLIENT_SECRET`: OAuth App client secret.
-   - `SESSION_SECRET`: generated automatically by the Blueprint as a private 256-bit random value. Do not copy it into the repository or chat; changing it signs out every existing GitHub session.
+   - Confirm `SESSION_SECRET` was generated automatically by the Blueprint as a private 256-bit random value. Do not copy it into the repository or chat; changing it signs out every existing GitHub session.
 5. In the GitHub OAuth App settings, set **Authorization callback URL** to `{APP_URL}/auth/callback`.
 6. Open ARES through the Render URL, not the GitHub Pages URL, when using backend features.
 
