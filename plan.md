@@ -62,7 +62,7 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 - [x] Redesign ARES as a chat-first workspace: open directly into Chat, move Projects/Notes/AI model/Settings into navigation, keep model management separate, automatically start an already-cached model on launch, and provide a clear model setup path when it is not cached. Add a mobile-height chat layout with a bottom composer and safe-area spacing.\n\n## Verification status
 - Repository files and commits: confirmed through GitHub.
 - Automated Node 24 syntax check: passed in GitHub Actions.
-- The Node 24 syntax and smoke-check workflow passed for the previous AI integration commit; the latest adaptive-model change requires a fresh workflow run.
+- Latest Node 24 syntax and smoke-check workflow: passed on commit `2d836557673505a8bdb9d1b664a9ce8b4299a78b` before the current monitor refinement; a fresh run is triggered by this update.
 - Android install/offline behavior, model-cache detection and local storage: not yet verified on POCO X7 Pro.
 - Local model performance: not tested on POCO X7 Pro; Qwen2.5 1.5B Q4 is the first test candidate.
 
@@ -75,5 +75,5 @@ See [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/sec
 - [x] Guard the removed dashboard's optional sync-state element so the network status update cannot abort app startup.
 - [x] Add a compact top-right resource monitor with browser-reported ARES JavaScript heap, approximate device RAM bucket, logical CPU thread count, WebGPU adapter information and AI activity state.
 - [x] Clearly mark actual CPU/GPU utilization and full model RAM/VRAM usage as unavailable rather than displaying fabricated percentages; show the model GPU-memory figure only as an estimate.
-- [x] Cache the new resource-monitor module in the offline app shell and add regression checks.
+- [x] Cache the new resource-monitor module in the offline app shell and add regression checks.\n- [x] Remove duplicated resource-monitor CSS; distinguish main-window JS heap from optional page-wide memory estimates and clearly label approximate device RAM.\n- [x] Refresh the offline app shell cache and strengthen monitor regression checks.
 - [ ] Verify the monitor visually and confirm readings on POCO X7 Pro; browser APIs do not expose system-wide CPU/GPU utilization or exact model VRAM allocation.
