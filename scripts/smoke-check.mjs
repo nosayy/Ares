@@ -37,11 +37,13 @@ assert.ok(renderConfig.includes("key: APP_URL") && renderConfig.includes("key: G
 const oauthHelpersSource = readFileSync(path.resolve(root, "server/oauthHelpers.js"), "utf8");
 assert.ok(oauthHelpersSource.includes("createSessionCookie") && oauthHelpersSource.includes("aes-256-gcm"), "GitHub access tokens must be encrypted in stateless cookies");
 assert.ok(oauthHelpersSource.includes('sameSite: "lax"') && oauthHelpersSource.includes("httpOnly: true"), "GitHub auth cookies must use HttpOnly and SameSite=Lax");
+const webSafetySource = readFileSync(path.resolve(root, "server/webSafety.js"), "utf8");
+assert.ok(webSafetySource.includes("readResponseBodyLimited") && serverSource.includes("readResponseBodyLimited(response, 1500000)"), "Web learning must cap streamed response bodies");
 assert.ok(!serverSource.includes('sameSite: "none"'), "GitHub auth cookies must not allow cross-site subrequests");
 assert.ok(oauthHelpersSource.includes("createHmac") && !oauthHelpersSource.includes("new Map()"), "OAuth state must not depend on process-memory storage");
 const requiredFiles = [
   "index.html", "styles.css", "manifest.webmanifest", "service-worker.js", "server.js", "render.yaml",
-  "server/oauthHelpers.js", "server/webSafety.js", "tests/server-auth.test.js",
+  "server/oauthHelpers.js", "server/webSafety.js", "tests/server-auth.test.js", "tests/web-safety.test.js",
   "src/app.js", "src/memory.js", "src/learning.js", "src/gemma-tools.js", "src/code-tools.js", "src/code-workspace.js",
   "src/github-client.js", "src/web-learning.js", "src/game-sandbox.js", "src/agent-core.js", "src/storage.js", "src/device-capabilities.js",
   "src/resource-monitor.js", "src/local-ai.js", "src/gemma-worker.js", "src/ai-worker.js", "assets/ares-mark.svg",
