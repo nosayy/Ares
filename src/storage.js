@@ -1,6 +1,6 @@
 const DB_NAME = "ares-local-workspace";
-const DB_VERSION = 4;
-const STORES = ["projects", "notes", "ai-conversations", "memories", "experiences"];
+const DB_VERSION = 5;
+const STORES = ["projects", "notes", "ai-conversations", "memories", "experiences", "code-files", "code-proposals", "code-revisions"];
 
 function openDatabase() {
   return new Promise((resolve, reject) => {
