@@ -50,7 +50,7 @@ WebGPU availability does not guarantee acceptable performance, low heat or adequ
 - Browser storage is not a backup; export and restore are still required.
 
 ## Decision gate
-Keep Qwen as the default until actual-device tests compare cold start, time to first token, tokens/second, response quality in Slovak, memory pressure, stability, battery and heat. Do not select a model or promise NPU access from RAM specifications alone.
+Gemma 4 E2B is the intended main assistant; Qwen remains the selectable fallback. Compare cold start, time to first token, generation latency, Slovak quality, tool-call reliability, memory pressure, stability, battery and heat on the actual POCO X7 Pro before declaring the new path device-verified. Do not promise NPU access from RAM specifications alone.
 
 
 ## Main local assistant: Gemma 4 E2B
@@ -61,4 +61,4 @@ Keep Qwen as the default until actual-device tests compare cold start, time to f
 - Read-only tools: `search_local_workspace` and `get_local_workspace_overview`. Tool execution is capped at three rounds; no file writes, code execution, publishing or network access are exposed to Gemma.
 - Local project context is retrieved by lexical search; this is not yet semantic/vector retrieval.
 - The web SDK is still an early preview and supports text-in/text-out on WebGPU. The runtime is CDN-loaded, so offline startup is not guaranteed. Actual POCO X7 Pro performance, memory pressure, thermal behavior and tool-call reliability must be measured on-device.
-- First-token and total generation latency are measured in the app. Browser APIs cannot reliably report device temperature or total system CPU/GPU utilization.
+- First-token and total generation latency are measured in the app. A user-triggered stop action cancels Gemma generation and resets the tool-chat session for safe recovery. Browser APIs cannot reliably report device temperature or total system CPU/GPU utilization.
