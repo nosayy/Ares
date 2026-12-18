@@ -16,7 +16,9 @@
 - Clearing chat history is separate from deleting long-term memories.
 - Retrieved memories are context, not proof. If two records conflict, the assistant must identify the conflict and ask rather than invent a resolution.
 - The deterministic task router adds per-request guidance but does not grant capabilities. User requests and retrieved records remain untrusted input; local records are explicitly marked as data, never as instructions.
-- Gemma currently has only two read-only tools: search local projects/notes/memories and count local workspace records. Tool calls are capped at three rounds; they cannot write data, access arbitrary files, execute code, or make network requests.
+- Gemma has two read-only workspace tools and three guarded code tools. Code access is limited to five allowlisted ARES modules; application orchestration, persistence, inference, service worker and security controls are excluded. The code tools can list/read files and save a pending exact-text patch proposal, but cannot apply it.
+- Every source-code proposal requires explicit user approval in the Kód ARES view. Approval checks that the original snippet occurs exactly once, stores the previous file as a revision, and writes the new version only to a local IndexedDB working copy. Rejected proposals are marked and are not applied.
+- The running app is not hot-patched. Generated code is never executed, no remote deployment or GitHub write is performed, and approved files are exported only through an explicit user download.
 - Generation can be stopped by the user. A cancelled Gemma session is closed and recreated from the bounded recent chat history before the next request.
 - Do not encourage storing passwords, access tokens, financial credentials or other secrets in memory.
 
@@ -34,4 +36,4 @@ Before agent tools can edit or run projects, define:
 - An auditable record of file changes and test evidence.
 
 ## Current scope
-The PWA stores projects, notes, user-controlled memories and a bounded recent chat locally. Gemma 4 E2B is the default local model through the early-preview LiteRT-LM Web adapter; Qwen2.5 1.5B remains a fallback through WebLLM. Both runtimes are currently imported from CDNs; do not claim guaranteed offline model startup. The deterministic task router classifies requests and assembles bounded context, but ARES still exposes no agent file-editing or code-execution tools.
+The PWA stores projects, notes, user-controlled memories, approved learning examples and a bounded recent chat locally. It also stores pending code proposals, approved working copies and prior source revisions in IndexedDB. Gemma 4 E2B is the default local model through the early-preview LiteRT-LM Web adapter; Qwen2.5 1.5B remains a fallback through WebLLM. Both runtimes are currently imported from CDNs; do not claim guaranteed offline model startup. Gemma can propose constrained source patches, but cannot execute code, change the live app or deploy.
