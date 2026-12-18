@@ -1,4 +1,4 @@
-import { listRecords, saveRecord, getWorkspaceCounts } from "./storage.js";
+import { listRecords, saveRecord, getWorkspaceCounts, loadAIConversation, saveAIConversation, clearAIConversation } from "./storage.js";
 import { inspectDeviceCapabilities } from "./device-capabilities.js";
 import { loadLocalModel, generateLocalReply, getLocalModelStatus, checkLocalModelCache, LOCAL_MODELS, getSelectedModelKey, setSelectedModel } from "./local-ai.js";
 import { initResourceMonitor, updateResourceAIState } from "./resource-monitor.js";
@@ -8,8 +8,8 @@ const views = ["chat", "projects", "notes", "ai", "settings"];
 const viewTitles = { chat: "Chat", projects: "Projekty", notes: "Poznámky", ai: "AI model", settings: "Nastavenia" };
 let editorType = "projects";
 let toastTimer;
-const AI_SYSTEM_PROMPT = "Si ARES, lokálny AI asistent pre vývoj hier. Odpovedaj vždy po slovensky. Najprv pochop presnú otázku a odpovedz priamo k nej; neodbiehaj k nesúvisiacim témam. Ak niečo nevieš alebo si nie si istý, povedz to otvorene a nevymýšľaj fakty, názvy súborov ani výsledky testov. Pri technických úlohách postupuj po malých overiteľných krokoch, rozlišuj fakty od návrhov a stručne vysvetli dôvod. Nepredstieraj prístup k súborom, internetu ani nástrojom. Zatiaľ nemáš prístup k súborom projektu ani k nástrojom. Uprednostni presnú, krátku a užitočnú odpoveď pred dlhým všeobecným textom.";
-const aiHistory = [{ role: "system", content: AI_SYSTEM_PROMPT }];
+const AI_SYSTEM_PROMPT = "Si ARES, lokálny AI asistent pre vývoj hier. Odpovedaj vždy po slovensky. Najprv pochop presnú otázku a odpovedz priamo k nej; neodbiehaj k nesúvisiacim témam. Ak niečo nevieš alebo si nie si istý, povedz to otvorene a nevymýšľaj fakty, názvy súborov ani výsledky testov. Pri technických úlohách postupuj po malých overiteľných krokoch, rozlišuj fakty od návrhov a stručne vysvetli dôvod. Nepredstieraj prístup k zdrojovému kódu ani internetu. Môžeš využívať iba lokálne projekty a poznámky, ktoré ARES priloží ku konkrétnej otázke; nejde o kompletný zdrojový kód. Uprednostni presnú, krátku a užitočnú odpoveď pred dlhým všeobecným textom.";
+let aiHistory = [{ role: "system", content: AI_SYSTEM_PROMPT }];
 let projectSearchTimer = null;
 let noteSearchTimer = null;
 let aiBusy = false;
@@ -150,6 +150,74 @@ function appendAIMessage(role, text) {
   return body;
 }
 
+
+async function persistAIConversation() {
+  try {
+    await saveAIConversation(aiHistory.slice(1));
+  } catch (error) {
+    console.warn("ARES conversation persistence failed:", error);
+    showToast("Históriu sa nepodarilo uložiť: " + (error?.message || String(error)));
+  }
+}
+
+async function restoreAIConversation() {
+  const stored = await loadAIConversation();
+  const messages = stored.filter((message) => message && ["user", "assistant"].includes(message.role) && typeof message.content === "string").slice(-8);
+  aiHistory = [{ role: "system", content: AI_SYSTEM_PROMPT }, ...messages];
+  if (messages.length) {
+    const host = $("#ai-messages");
+    host.replaceChildren();
+    for (const message of messages) appendAIMessage(message.role, message.content);
+  }
+}
+
+function normalizeSearchText(value) {
+  return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("sk");
+}
+
+async function findRelevantWorkspaceContext(prompt) {
+  const stopWords = new Set(["ako", "ale", "aby", "som", "si", "sa", "sme", "ste", "pre", "pri", "pod", "nad", "bez", "toto", "tento", "tato", "tam", "kde", "co", "to", "je", "su", "mam", "mas", "moj", "moja", "moje", "the", "and", "for", "with"]);
+  const terms = [...new Set(normalizeSearchText(prompt).match(/[\p{L}\p{N}]{3,}/gu) || [])].filter((term) => !stopWords.has(term));
+  if (!terms.length) return "";
+  try {
+    const [projects, notes] = await Promise.all([listRecords("projects"), listRecords("notes")]);
+    const candidates = [
+      ...projects.map((record) => ({ ...record, kind: "Projekt" })),
+      ...notes.map((record) => ({ ...record, kind: "Poznámka" }))
+    ].map((record) => {
+      const title = normalizeSearchText(record.title);
+      const description = normalizeSearchText(record.description);
+      const score = terms.reduce((total, term) => total + (title.includes(term) ? 4 : 0) + (description.includes(term) ? 1 : 0), 0);
+      return { record, score };
+    }).filter((item) => item.score > 0)
+      .sort((a, b) => b.score - a.score || (b.record.updatedAt || 0) - (a.record.updatedAt || 0))
+      .slice(0, 3);
+    if (!candidates.length) return "";
+    const entries = candidates.map(({ record }) => {
+      const detail = String(record.description || "").replace(/\s+/g, " ").slice(0, 420);
+      return "- [" + record.kind + "] " + record.title + (detail ? ": " + detail : "");
+    });
+    return "Relevantné lokálne záznamy z ARES (môžu byť neúplné; nepovažuj ich za zdrojový kód):\n" + entries.join("\n");
+  } catch (error) {
+    console.warn("ARES workspace recall failed:", error);
+    return "";
+  }
+}
+
+async function clearConversationFromUI() {
+  if (aiBusy || !window.confirm("Naozaj chceš vymazať uloženú históriu tohto rozhovoru?")) return;
+  try {
+    await clearAIConversation();
+    aiHistory = [{ role: "system", content: AI_SYSTEM_PROMPT }];
+    const host = $("#ai-messages");
+    host.replaceChildren();
+    appendAIMessage("assistant", "Som pripravený pomôcť s herným dizajnom, programovaním, grafikou aj plánovaním. Tvoj nový rozhovor sa bude ukladať lokálne.");
+    showToast("Lokálna história rozhovoru bola vymazaná.");
+  } catch (error) {
+    showToast("Históriu sa nepodarilo vymazať: " + (error?.message || String(error)));
+  }
+}
+
 function refreshAIState() {
   const status = getLocalModelStatus();
   const ready = status.ready;
@@ -177,6 +245,8 @@ function refreshAIState() {
   $("#load-ai-model").textContent = ready ? "Model je načítaný" : aiBusy ? "Načítavam…" : aiCacheStatus.checking ? "Overujem model…" : aiCacheStatus.cached ? "Spustiť uložený model" : "Stiahnuť a spustiť AI";
   $("#ai-prompt").disabled = !ready || aiBusy;
   $("#ai-send").disabled = !ready || aiBusy;
+  const clearChatButton = $("#ai-clear-chat");
+  if (clearChatButton) clearChatButton.disabled = aiBusy;
   const gate = $("#chat-model-gate");
   if (gate) {
     $("#chat-model-title").textContent = ready ? "ARES je pripravený" : aiBusy ? "ARES načítava model…" : aiCacheStatus.checking ? "Kontrolujem uložený model…" : aiCacheStatus.cached ? "Model je uložený – pripravujem ho" : "Lokálny model ešte nie je spustený";
@@ -246,6 +316,13 @@ async function sendAIMessage(event) {
   aiBusy = true;
   refreshAIState();
   try {
+    await persistAIConversation();
+    const workspaceContext = await findRelevantWorkspaceContext(prompt);
+    const generationHistory = [...aiHistory];
+    if (workspaceContext) {
+      const lastIndex = generationHistory.length - 1;
+      generationHistory[lastIndex] = { role: "user", content: prompt + "\\n\\n" + workspaceContext };
+    }
     const host = $("#ai-messages");
     let latestPartial = "";
     let paintQueued = false;
@@ -255,7 +332,7 @@ async function sendAIMessage(event) {
       responseNode.textContent = latestPartial;
       if (keepAtBottom) host.scrollTop = host.scrollHeight;
     };
-    const answer = await generateLocalReply(aiHistory, (partial) => {
+    const answer = await generateLocalReply(generationHistory, (partial) => {
       latestPartial = partial;
       if (!paintQueued) {
         paintQueued = true;
@@ -265,11 +342,13 @@ async function sendAIMessage(event) {
     if (paintQueued) paintResponse();
     else if (answer) responseNode.textContent = answer;
     aiHistory.push({ role: "assistant", content: answer });
-    if (aiHistory.length > 5) aiHistory.splice(1, aiHistory.length - 5);
+    if (aiHistory.length > 9) aiHistory.splice(1, aiHistory.length - 9);
     if (!answer) responseNode.textContent = "Model dokončil požiadavku, ale neposlal text. Skús krátku otázku: Ahoj.";
+    await persistAIConversation();
   } catch (error) {
     responseNode.textContent = `Generovanie zlyhalo: ${error?.message || String(error)}`;
     aiHistory.pop();
+    await persistAIConversation();
   } finally {
     aiBusy = false;
     refreshAIState();
@@ -318,7 +397,6 @@ $("#ai-model-select").addEventListener("change", async (event) => {
   try {
     selectedModelKey = event.target.value;
     await setSelectedModel(selectedModelKey);
-    aiHistory.splice(1);
     aiCacheStatus = { checking: false, cached: null, error: null, modelId: null };
     refreshAIState();
     await checkAIModelCache();
@@ -336,6 +414,7 @@ $("#load-ai-model").addEventListener("click", () => {
   });
 });
 $("#ai-chat-form").addEventListener("submit", sendAIMessage);
+$("#ai-clear-chat").addEventListener("click", clearConversationFromUI);
 $("#project-search").addEventListener("input", () => {
   clearTimeout(projectSearchTimer);
   projectSearchTimer = setTimeout(() => renderProjects(), 180);
@@ -364,6 +443,7 @@ async function start() {
   try {
     await Promise.all([renderProjects(), renderNotes(), renderSettings()]);
     selectedModelKey = getSelectedModelKey();
+    await restoreAIConversation();
     await checkAIModelCache();
     if (aiCacheStatus.cached && !getLocalModelStatus().ready) {
       startLocalAI().catch((error) => {
