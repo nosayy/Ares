@@ -1,36 +1,51 @@
-# ARES architecture (initial)
+# ARES architecture
 
 ## Product shape
-ARES is a mobile-first web application built with HTML, CSS and native JavaScript modules. The first deliverable is an installable PWA. Its offline workspace must remain useful without a model or network connection.
+ARES is a free, Android-first, offline-first PWA built with HTML, CSS and native JavaScript modules. The first release is a local workspace and chat interface; autonomous game development tools are a later milestone.
 
 ## Runtime layers
-1. **Presentation** — `index.html` and `styles.css`; responsive studio navigation and views.
-2. **Application orchestration** — `src/app.js`; navigation, form workflows, rendering and service-worker registration.
-3. **Local persistence** — `src/storage.js`; IndexedDB stores for projects and notes.
-4. **Device capability checks** — `src/device-capabilities.js`; feature detection only, not a model benchmark.
-5. **Offline application shell** — `service-worker.js`; versioned cache for same-origin app assets.
-6. **Future local inference adapter** — not implemented yet. Must be selected after actual-device benchmark and kept behind a replaceable interface.
+1. **Presentation** — `index.html` and `styles.css`; Slovak, mobile-first chat, projects, notes, memory, model and settings views.
+2. **Application orchestration** — `src/app.js`; navigation, local workspace workflows, explicit memory commands, retrieval and model interaction.
+3. **Local persistence** — `src/storage.js`; IndexedDB schema version 3.
+4. **Inference adapters** — `src/local-ai.js`; Qwen2.5 1.5B Q4 through WebLLM in `src/ai-worker.js`, plus an opt-in experimental Gemma 4 E2B WebGPU adapter through LiteRT-LM.
+5. **Device diagnostics** — `src/device-capabilities.js` and `src/resource-monitor.js`; report browser-exposed capabilities and estimates without fabricating system-wide CPU/GPU usage.
+6. **Offline application shell** — `service-worker.js`; versioned cache for same-origin application assets.
 
-## Data ownership
-- IndexedDB is the source of truth for local projects and notes.
-- IndexedDB v2 adds one local `ai-conversations` record for the recent chat; it is bounded to the latest eight user/assistant messages and can be explicitly cleared.
-- Before each prompt, ARES performs lightweight Slovak-aware keyword retrieval over project and note titles/descriptions and injects at most three matching records. This is local lexical retrieval, not semantic embeddings or source-code access.
-- The service-worker Cache API stores application resources only; it is not the user-data database.
-- Network state is informational and does not gate local workspace operations.
-- No cloud sync is implemented. A future sync layer must be explicit, conflict-aware and opt-in.
-- Conversation history and workspace recall remain on-device in IndexedDB; model prompts receive only a small relevant excerpt, not the entire workspace.
+## Local data ownership
+IndexedDB is the source of truth for:
+- `projects` — user-created game projects.
+- `notes` — user-created notes.
+- `memories` — user-controlled long-term memory records.
+- `ai-conversations` — the most recent eight user/assistant messages.
 
-## Local AI decision gate
-Do not select a model or inference runtime from RAM specifications alone. Benchmark browser WebGPU/WASM and a native Android option on the target POCO X7 Pro. Record model format/quantization, download size, cold start, tokens per second, peak memory if measurable, thermal behavior, battery impact, crash/recovery and context limits. Keep model files outside Git.
+The v3 schema adds the `memories` store without deleting existing project, note or conversation stores. Memory records are created from the user's explicit “Zapamätaj si…” chat command or through the memory editor. They can be edited or deleted. Clearing chat history does not delete long-term memories.
+
+ARES requests persistent browser storage when the Storage API supports it. The browser may deny the request; users can still clear site data, and this is not a backup. Export/restore remains a required future feature.
+
+## Context retrieval
+Before normal generation, ARES searches local memory, project and note titles/descriptions using Slovak diacritic normalization and lightweight keyword scoring. Memory records receive a higher relevance weight. At most four short excerpts are added to the current user prompt; the full workspace and complete history are never sent on every turn.
+
+This is lexical retrieval, not semantic/vector search. The model must treat memory as user-provided context, not source code or independently verified truth. Conflicting memories should be surfaced rather than silently reconciled.
+
+## Inference behavior
+- Qwen2.5 1.5B Q4 via WebLLM is the default. Generation runs in a dedicated Web Worker and uses a conservative 192-token output cap.
+- Gemma 4 E2B Web is opt-in and experimental. The 2,008,432,640-byte web artifact is pinned to a specific Hugging Face revision and stored in OPFS. Its file size is checked after download and when reopening it.
+- LiteRT-LM JavaScript v0.18.0 is intentionally pinned because its tagged README documents the `Engine.create({ model, mainExecutorSettings })`, conversation preface and streaming APIs used by this adapter. Newer releases must be compatibility-tested before upgrading.
+- Gemma conversation state is recreated after four generated turns so its internal context does not grow without bound. Clearing chat also resets its conversation state.
+- Switching models unloads the previous inference adapter before selecting another.
+
+## Offline and platform limits
+The PWA shell and IndexedDB data are local. Model weights may be cached locally, but the inference runtimes are currently imported from CDNs. Therefore a cached model does not guarantee that first-time runtime initialization will work offline. Full offline inference requires bundling/caching and testing the runtime and all required support assets.
+
+WebGPU availability does not guarantee acceptable performance, low heat or adequate memory on the POCO X7 Pro. The browser does not expose reliable system-wide CPU/GPU utilization, exact model VRAM or thermal sensor readings. These must not be invented.
 
 ## Current limitations
-- Initial local project/notes workspace only.
-- No model, agent execution engine, GitHub integration, game editor, export/build pipeline or cloud sync yet.
-- Google Fonts are optional decoration; the app shell and data workflow must remain functional if external fonts are unavailable.
-- The first implementation needs live verification on the target Android device and an offline reload test before it can be called verified.
+- No semantic embedding search or automatic model-based memory extraction.
+- No source-code indexing or direct access to project files.
+- No agent planner/executor, file editing, test execution, game editor, build pipeline or GitHub integration.
+- No cloud sync.
+- No verified POCO X7 Pro benchmark or Android offline-runtime test yet.
+- Browser storage is not a backup; export and restore are still required.
 
-## Local model adapters
-- `src/local-ai.js` is the replaceable local inference boundary. The default adapter is WebLLM + Qwen2.5 1.5B Q4, isolated in `src/ai-worker.js`.
-- An opt-in experimental adapter uses LiteRT-LM JS + Gemma 4 E2B WebGPU. The model file is stored only in the browser's origin-private OPFS directory (`ares-models`), never in the repository. Downloading requires an explicit user click, a network connection and sufficient storage.
-- The LiteRT-LM browser SDK is an early preview. Its web model/runtime compatibility and POCO performance must be verified before changing the default.
-- Model selection is local to the browser. The previous Qwen cache is preserved when the user selects Gemma; model switching unloads the active runtime first.
+## Decision gate
+Keep Qwen as the default until actual-device tests compare cold start, time to first token, tokens/second, response quality in Slovak, memory pressure, stability, battery and heat. Do not select a model or promise NPU access from RAM specifications alone.
