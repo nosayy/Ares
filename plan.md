@@ -129,6 +129,13 @@ See [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/sec
 - Note: ARES stores only user-explicit or manually entered memories. It does not silently extract personal facts from ordinary chats. Retrieval is lexical, not vector/semantic search.
 
 
+## Task-specific agent workflows
+- [x] Add deterministic internal workflows for general questions, workspace recall, debugging, coding, game design, visual design and planning.
+- [x] Give debugging and coding tasks explicit evidence, compatibility and verification stages.
+- [x] Instruct Gemma to keep simple answers concise and never claim a workflow step was completed without evidence.
+- [x] Add behavioral smoke tests for the debugging workflow and its test-evidence requirement.
+- [ ] Verify whether the small E2B model follows these workflows reliably on POCO X7 Pro; prompt structure alone does not increase model capability.
+
 ## Gemma assistant correctness fixes
 - [x] Fix duplicated latest user message in the LiteRT-LM conversation prefill: only prior user/assistant turns are restored, while the current user prompt is sent once through `sendMessageStream`.
 - [x] Add a behavioral regression test proving the active prompt is excluded from restored context.
