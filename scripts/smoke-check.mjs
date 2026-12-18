@@ -45,7 +45,7 @@ const css = readFileSync(path.resolve(root, "styles.css"), "utf8");
 assert.ok(!/@import\s+url\(["']https?:/i.test(css), "Offline shell must not require remote font imports");
 
 const serviceWorker = readFileSync(path.resolve(root, "service-worker.js"), "utf8");
-assert.ok(serviceWorker.includes('const CACHE_NAME = "ares-shell-v17"'), "Resource monitor changes must invalidate the previous cached app shell");
+assert.ok(serviceWorker.includes('const CACHE_NAME = "ares-shell-v18"'), "Resource monitor changes must invalidate the previous cached app shell");
 assert.ok(serviceWorker.includes('"./src/resource-monitor.js"'), "Offline app shell must cache the resource monitor module");
 assert.ok(serviceWorker.includes('"./src/memory.js"'), "Offline app shell must cache the local memory module");
 assert.ok(serviceWorker.includes('"./src/gemma-tools.js"'), "Offline app shell must cache Gemma local tools");
@@ -110,6 +110,10 @@ assert.ok(localAI.includes("GEMMA_SIZE = 2008432640"), "Gemma web model must val
 assert.ok(localAI.includes("navigator.storage.getDirectory"), "Gemma model must be stored in origin-private storage");
 assert.ok(localAI.includes("sendMessageStream"), "Gemma replies must use the current LiteRT-LM streaming API");
 assert.ok(localAI.includes("AutoToolChat") && localAI.includes("recurringToolCallLimit: 3"), "Gemma must use bounded automatic tool calling");
+assert.ok(localAI.includes("export function cancelLocalGeneration()") && localAI.includes("gemmaConversation?.cancel()"), "Gemma generation must be cancellable by the user");
+assert.ok(localAI.includes('new DOMException("Generovanie bolo zastavené.", "AbortError")'), "Cancellation must be reported as a distinct non-failure result");
+assert.ok(appSource.includes('cancelLocalGeneration()') && htmlSource.includes('id="ai-stop"'), "The chat must expose a working stop control for Gemma generation");
+
 assert.ok(localAI.includes("maxNumTokens: 4096") && localAI.includes("maxOutputTokens: 384"), "Gemma must use bounded mobile context and output budgets");
 assert.ok(localAI.includes("MODEL_SELECTION_MIGRATION_KEY") && localAI.includes("localStorage.setItem(\"ares-selected-ai-model\", GEMMA_KEY)"), "Existing installs must migrate to Gemma as the default main assistant");
 assert.ok(localAI.includes("GEMMA_SHA256") && localAI.includes("GEMMA_RUNTIME_INFO"), "Gemma artifact provenance and checksum must be recorded");
