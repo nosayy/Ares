@@ -129,6 +129,11 @@ See [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/sec
 - Note: ARES stores only user-explicit or manually entered memories. It does not silently extract personal facts from ordinary chats. Retrieval is lexical, not vector/semantic search.
 
 
+## Gemma assistant correctness fixes
+- [x] Fix duplicated latest user message in the LiteRT-LM conversation prefill: only prior user/assistant turns are restored, while the current user prompt is sent once through `sendMessageStream`.
+- [x] Add a behavioral regression test proving the active prompt is excluded from restored context.
+- [ ] Continue replacing prompt-only behavior with a measured agent loop: task classification, explicit context assembly, tool-result verification, bounded recovery and response-quality evaluation.
+
 ## Gemma local tool safety boundary
 - [x] Keep Gemma tools read-only: `search_local_workspace` and `get_local_workspace_overview`.
 - [x] Keep the first tool set limited to IndexedDB projects, notes and user-explicit memories; no filesystem, network, code execution or write tools are exposed.
