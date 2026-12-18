@@ -1,6 +1,6 @@
 const DB_NAME = "ares-local-workspace";
-const DB_VERSION = 1;
-const STORES = ["projects", "notes"];
+const DB_VERSION = 2;
+const STORES = ["projects", "notes", "ai-conversations"];
 
 function openDatabase() {
   return new Promise((resolve, reject) => {
@@ -77,6 +77,49 @@ export async function deleteRecord(storeName, id) {
     tx.objectStore(storeName).delete(id);
     tx.oncomplete = () => { db.close(); resolve(true); };
     tx.onerror = () => { db.close(); reject(tx.error); };
+  });
+}
+
+
+export async function loadAIConversation() {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("ai-conversations", "readonly");
+    const request = tx.objectStore("ai-conversations").get("main");
+    let messages = [];
+    request.onsuccess = () => {
+      const stored = request.result?.messages;
+      if (Array.isArray(stored)) messages = stored;
+    };
+    tx.oncomplete = () => { db.close(); resolve(messages); };
+    tx.onerror = () => { db.close(); reject(tx.error || new Error("Históriu rozhovoru sa nepodarilo načítať.")); };
+    tx.onabort = () => { db.close(); reject(tx.error || new Error("Načítanie histórie bolo prerušené.")); };
+  });
+}
+
+export async function saveAIConversation(messages) {
+  const safeMessages = (Array.isArray(messages) ? messages : [])
+    .filter((message) => message && ["user", "assistant"].includes(message.role) && typeof message.content === "string")
+    .slice(-8)
+    .map((message) => ({ role: message.role, content: message.content.slice(0, 4000) }));
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("ai-conversations", "readwrite");
+    tx.objectStore("ai-conversations").put({ id: "main", messages: safeMessages, updatedAt: Date.now() });
+    tx.oncomplete = () => { db.close(); resolve(safeMessages); };
+    tx.onerror = () => { db.close(); reject(tx.error || new Error("Históriu rozhovoru sa nepodarilo uložiť.")); };
+    tx.onabort = () => { db.close(); reject(tx.error || new Error("Ukladanie histórie bolo prerušené.")); };
+  });
+}
+
+export async function clearAIConversation() {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("ai-conversations", "readwrite");
+    tx.objectStore("ai-conversations").delete("main");
+    tx.oncomplete = () => { db.close(); resolve(true); };
+    tx.onerror = () => { db.close(); reject(tx.error || new Error("Históriu rozhovoru sa nepodarilo vymazať.")); };
+    tx.onabort = () => { db.close(); reject(tx.error || new Error("Vymazanie histórie bolo prerušené.")); };
   });
 }
 
