@@ -143,7 +143,7 @@ See [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/sec
 - [x] Assemble per-turn instructions without changing the saved user prompt; retrieve local workspace context only when the task refers to stored/project information.
 - [x] Mark retrieved local records as untrusted data to prevent instructions inside notes from overriding ARES rules.
 - [x] Add behavioral tests for task classification, original-request preservation and untrusted-context boundaries.
-- [x] Record privacy-safe evidence for Gemma tool calls: tool name, success/failure, duration and bounded result counts without copying private result contents.
+- [x] Record privacy-safe evidence for Gemma tool calls: tool name, success/failure, duration, aggregate counts and up to four source titles/types; never copy full record descriptions.
 - [x] Add bounded evidence summaries for successful local searches (record titles/types only), empty results, aggregate counts and tool failures.
 - [x] Show the actual local records used below Gemma's answer without copying private descriptions into the evidence note.
 - [x] Add regression tests proving evidence summaries omit private record descriptions.
