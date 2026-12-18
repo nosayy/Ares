@@ -17,7 +17,7 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 - Direct commits to GitHub main are preferred.
 
 ## Current milestone
-**M4 — User-controlled long-term memory (CI passed; Android verification pending)**
+**M5 — Gemma 4 E2B main local assistant (CI passed; POCO verification pending)**
 
 ## Completed
 - [x] Create repository, README and source-of-truth plan.
@@ -41,15 +41,15 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 - [x] Allow cached-model startup while offline, subject to browser availability of the WebLLM runtime and small support files.
 
 ## Next priorities
-1. **Verify on POCO X7 Pro:** test v1-to-v3 IndexedDB migration, memory save/edit/delete, explicit “Zapamätaj si…” commands, chat restore/clear and model responses with retrieved memory.
-2. **Offline verification:** the PWA shell and data are local, but model runtimes are imported from CDNs; test airplane-mode startup and then bundle/cache all runtime dependencies if needed.
-3. **Semantic retrieval:** benchmark a small local embedding model only after lexical memory retrieval is proven useful and its extra RAM/battery cost is measured.
-4. **Agent foundation:** define tool permissions, project workspace boundaries, resumable task state and evidence journal.
-5. **Studio workflows and GitHub integration:** game design, architecture, code editing, QA, visual review and safe repository actions.
+1. **Verify Gemma on POCO X7 Pro:** confirm model startup, tool calls, Slovak answer quality, first-token latency, total latency, memory pressure, heat and stability; compare the same prompts with Qwen.
+2. **Harden the Gemma runtime:** verify LiteRT-LM 0.21.0 compatibility on Android Chrome, test cancel/recovery, and bundle or reliably cache the runtime for offline startup.
+3. **Improve local knowledge retrieval:** add a dedicated project/source index and later benchmark local embeddings; do not load full projects into every prompt.
+4. **Add safe agent actions:** introduce explicit approval for creating/editing project files, checkpoints, cancellation and evidence-backed test execution.
+5. **Build game-development workflows:** project planning, architecture, code editing, QA and visual review after the agent safety boundary is proven.
 
 ## Critical blockers and limitations
 - The PWA shell is deployed on GitHub Pages; actual Android installation and offline behavior still require device verification.
-- The local AI runtime, persistent model-cache detection and new long-term memory have not yet been verified on the target phone. The cache check confirms model weights, but runtime dependencies are still loaded from CDNs and offline inference is not guaranteed. No agent executor, game editor, GitHub integration, cloud sync or APK build pipeline exists yet.
+- Gemma is now the default main assistant and Qwen is the fallback, but the new LiteRT-LM 0.21.0 adapter and tool calling have only passed static/Node smoke validation; they are not yet verified on POCO X7 Pro. The runtime is loaded from a CDN, so offline inference is not guaranteed. No project-file editor or code execution is exposed to Gemma yet.
 - 12 GB RAM does not guarantee a model will fit or run acceptably.
 - Browser storage can be cleared; backup/export is required before relying on ARES for important work.
 - Never place tokens, credentials or model binaries in the public repository.
@@ -84,14 +84,19 @@ See [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/sec
 - [ ] Verify the monitor visually and confirm readings on POCO X7 Pro; browser APIs do not expose system-wide CPU/GPU utilization or exact model VRAM allocation.
 
 
-## Experimental mobile model path
-- [x] Keep the existing Qwen2.5 1.5B Q4 / WebLLM path intact as the default and fallback.
-- [x] Add an explicit opt-in model selector for Gemma 4 E2B Web through Google's LiteRT-LM JavaScript runtime; do not download it automatically.
+## Gemma 4 E2B — main assistant implementation
+- [x] Keep the existing Qwen2.5 1.5B Q4 / WebLLM path intact as the selectable fallback.
+- [x] Promote Gemma 4 E2B Web through LiteRT-LM to the default main assistant; migrate existing installs once while preserving a later explicit Qwen selection.
+- [x] Upgrade the pinned LiteRT-LM web runtime from 0.18.0 to 0.21.0 after checking the released API and migration changes.
 - [x] Store the 2.01 GB Gemma web model in origin-private OPFS storage, check available quota, show download progress, and reject incomplete files.
-- [x] Pin the model artifact revision and the LiteRT-LM JS runtime version; keep the model binary out of GitHub.
-- [ ] Verify LiteRT-LM WebGPU startup, response quality, Slovak language, speed, memory pressure, heat and stability on POCO X7 Pro.
+- [x] Pin the 2,008,432,640-byte model artifact to revision `73d35ec` and record its SHA-256; keep the model binary out of GitHub.
+- [x] Adapt the runtime to the 0.21.0 API: `maxNumTokens`, `AutoToolChat`, `sendMessageStream` and `close()` lifecycle.
+- [x] Give Gemma two bounded read-only tools for local project/note/memory search and workspace counts; cap tool rounds at three.
+- [x] Configure a 4,096-token context and 384-token response budget; reset conversation context after six turns.
+- [x] Record first-token and total response latency in the AI screen.
+- [ ] Verify LiteRT-LM WebGPU startup, tool calls, response quality, Slovak language, speed, memory pressure, heat and stability on POCO X7 Pro.
 - [ ] Verify the OPFS model survives browser/app restart and can start offline on the target device.
-- Note: the LiteRT-LM JavaScript SDK is an early preview and currently supports the Gemma 4 web model family, not the smaller Gemma 3 1B Android artifact. Gemma 4 E2B Web is experimental in ARES; Qwen remains the safe default until device testing proves otherwise.
+- Note: the LiteRT-LM JavaScript SDK is an early preview and supports text-in/text-out on WebGPU. Its runtime is CDN-loaded. The SHA-256 is recorded for provenance but is not yet verified incrementally during the 2 GB download. Gemma is the intended main assistant, but POCO stability and thermal performance remain unverified.
 
 
 ## Persistent assistant context — previous CI passed; Android verification pending
@@ -120,3 +125,10 @@ See [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/sec
 - [ ] Add semantic embeddings only after measuring whether keyword retrieval is insufficient and benchmarking the extra local memory/compute cost.
 - [x] Upgrade GitHub Actions to `actions/checkout@v7` and `actions/setup-node@v7`; verified Node.js 24 and no Node 20 deprecation warnings in the successful workflow logs.
 - Note: ARES stores only user-explicit or manually entered memories. It does not silently extract personal facts from ordinary chats. Retrieval is lexical, not vector/semantic search.
+
+
+## Gemma local tool safety boundary
+- [x] Keep Gemma tools read-only: `search_local_workspace` and `get_local_workspace_overview`.
+- [x] Keep the first tool set limited to IndexedDB projects, notes and user-explicit memories; no filesystem, network, code execution or write tools are exposed.
+- [x] Use a three-round tool-call limit and surface tool progress in the chat.
+- [ ] Add user-approved create/edit actions only after a confirmation UI, workspace permissions and an auditable action journal exist.
