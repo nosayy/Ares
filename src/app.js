@@ -4,6 +4,7 @@ import { loadLocalModel, generateLocalReply, getLocalModelStatus, checkLocalMode
 import { initResourceMonitor, updateResourceAIState } from "./resource-monitor.js";
 import { extractExplicitMemory, rankRelevantRecords } from "./memory.js";
 import { createGemmaTools } from "./gemma-tools.js";
+import { classifyAgentTask, buildAgentTurnPrompt } from "./agent-core.js";
 
 const $ = (selector) => document.querySelector(selector);
 const views = ["chat", "projects", "notes", "memories", "ai", "settings"];
@@ -385,12 +386,14 @@ async function sendAIMessage(event) {
       showToast("Nová spomienka uložená v zariadení.");
       return;
     }
-    const workspaceContext = await findRelevantWorkspaceContext(prompt);
+    const task = classifyAgentTask(prompt);
+    const workspaceContext = task.requiresWorkspaceContext ? await findRelevantWorkspaceContext(prompt) : "";
     const generationHistory = [...aiHistory];
-    if (workspaceContext) {
-      const lastIndex = generationHistory.length - 1;
-      generationHistory[lastIndex] = { role: "user", content: prompt + "\n\n" + workspaceContext };
-    }
+    const lastIndex = generationHistory.length - 1;
+    generationHistory[lastIndex] = {
+      role: "user",
+      content: buildAgentTurnPrompt({ prompt, task, workspaceContext })
+    };
     const host = $("#ai-messages");
     let latestPartial = "";
     let paintQueued = false;
