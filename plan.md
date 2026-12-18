@@ -57,6 +57,8 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 
 - [x] Make the chat show a visible thinking state immediately after sending; accept streamed text chunks in string or text-part form and fall back to WebLLM `getMessage()` if the stream ends without text. Reduce the initial response limit to 384 tokens for a lighter first-device test.\n\n- [x] Move WebLLM inference into its documented dedicated Web Worker so token generation does not block the ARES interface; strengthen the Slovak system prompt and cap retained chat history to the latest eight turns. Model-size upgrade remains a separate device benchmark because a larger model needs more GPU memory and can be slower.
 
+- [x] Reduce local generation load (192-token cap, conservative sampling, shorter two-turn context), batch streamed chat painting to animation frames, avoid forced autoscroll when the reader is above, debounce project/note search, and apply mobile-friendly content rendering hints. Dedicated Web Worker remains the inference isolation layer. Device-level latency and thermal stability still require a real POCO test.
+
 ## Verification status
 - Repository files and commits: confirmed through GitHub.
 - Automated Node 24 syntax check: passed in GitHub Actions.
