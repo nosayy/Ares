@@ -1,6 +1,20 @@
 # ARES — Local AI Game Development Studio
 
-ARES is a free, Android-first, offline-capable AI game-development workspace.
+ARES is a free, Android-first game-development workspace designed to work offline and eventually run local AI models.
+
+## Current build
+The first PWA foundation is now in the repository:
+- Slovak, mobile-first studio interface.
+- Local project and note creation using IndexedDB.
+- Offline application-shell caching with a service worker.
+- Browser/device capability diagnostics for future local-AI benchmarking.
+- No external font or mandatory API dependency in the offline app shell.
+- Node 24 validation workflow with no third-party runtime packages.
+
+## Open the app
+After GitHub Pages is enabled for this repository (Settings → Pages → deploy from the `main` branch / root), open the published Pages URL over HTTPS. On Android Chrome, use the browser menu and choose **Add to Home screen** / **Install app** when offered.
+
+The first visit must happen online so the app shell can be cached. Open it again once, then test offline mode. The Pages deployment and Android installation have not yet been verified.
 
 ## Goals
 - Run on the user's Android phone without requiring a PC.
@@ -16,5 +30,10 @@ ARES is a free, Android-first, offline-capable AI game-development workspace.
 - Long-running work must be checkpointed and resumable.
 - Prefer direct commits to the main branch, with clear commit messages.
 
-## Current status
-Initial repository setup. Device target: POCO X7 Pro, 12 GB RAM.
+## Architecture and security
+- [Initial architecture](docs/architecture.md)
+- [Security boundaries](docs/security.md)
+- [Current project plan](plan.md)
+
+## Target device
+POCO X7 Pro, 12 GB RAM, Android.
