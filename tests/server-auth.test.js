@@ -56,8 +56,10 @@ test("tampered, malformed and wrong-key session cookies are rejected", () => {
     mode: "oauth",
     user: { login: "ares-user" }
   });
-  const last = cookie.at(-1);
-  const tampered = cookie.slice(0, -1) + (last === "a" ? "b" : "a");
+  const parts = cookie.split(".");
+  const firstCipherChar = parts[3][0];
+  parts[3] = (firstCipherChar === "a" ? "b" : "a") + parts[3].slice(1);
+  const tampered = parts.join(".");
   assert.equal(readSessionCookie(tampered), null);
   assert.equal(readSessionCookie("not-a-session-cookie"), null);
 
