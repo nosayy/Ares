@@ -46,11 +46,11 @@ const TASKS = Object.freeze({
 });
 
 const MATCHERS = [
-  ["debugging", /\b(chyba|bug|debug|nefunguje|pad[aá]|crash|exception|error|rozbije|pokazen|opr[aá]v|diagnostik)\b/],
-  ["coding", /\b(k[oó]d|program|naprogram|implement|funkci|javascript|typescript|html|css|api|refaktor|trieda|met[oó]d|skript)\b/],
-  ["visual", /\b(grafik|vizu[aá]l|sprite|sprity|text[uú]r|anim[aá]ci|osvetlen|tie[nň]|materi[aá]l|farb|silue|model[aá]ci)\b/],
-  ["game_design", /\b(hern[yý]|hru|hra|mechanik|progres|ekonomi|vyv[aá]z|level|mapu|biom|quest|kolonist|gameplay)\b/],
-  ["planning", /\b(pl[aá]n|roadmap|priorit|postup|kroky|mil[nn]ik|rozdel|organiz|napl[aá]nuj)\b/]
+  ["debugging", /\b(chyb|bug|debug|nefung|pad|crash|exception|error|rozbij|pokazen|opr[aá]v|diagnostik)/],
+  ["coding", /\b(k[oó]d|program|naprogram|implement|funkci|javascript|typescript|html|css|api|refaktor|tried|met[oó]d|skript)/],
+  ["visual", /\b(grafik|vizu[aá]l|sprite|sprity|text[uú]r|anim[aá]ci|osvetlen|tie[nň]|materi[aá]l|farb|silue|model[aá]ci)/],
+  ["game_design", /\b(hern[yý]|hru|hra|mechanik|progres|ekonomi|vyv[aá]z|level|map|biom|quest|kolonist|gameplay)/],
+  ["planning", /\b(pl[aá]n|roadmap|priorit|postup|krok|mil[nn]ik|rozdel|organiz|napl[aá]nuj)/]
 ];
 
 const WORKSPACE_PATTERN = /\b(m[oô]j|moje|mojom|na[sš]om|tento projekt|tento k[oó]d|ulo[zž]en|pam[aä]t[aá]|predt[yý]m|minule|rozhodli|dohodli|pokra[cč]uj|projekt|hra|repozit[aá]r|s[uú]bor|pozn[aá]mk)\b/;
