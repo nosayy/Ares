@@ -146,8 +146,8 @@ function refreshAIState() {
   $("#ai-state-pill").classList.toggle("ready", ready);
   $("#ai-state-title").textContent = ready ? "Lokálna AI je spustená" : "Pripravený na prvé spustenie";
   $("#ai-state-detail").textContent = ready
-    ? "Model beží v tomto zariadení. Odpovede sa negenerujú na vzdialenom serveri."
-    : "Model Qwen2.5 1.5B Q4 sa stiahne až po tvojom potvrdení. Prvé načítanie vyžaduje internet a WebGPU.";
+    ? `Model ${getLocalModelStatus().modelId} beží v tomto zariadení. Odpovede sa negenerujú na vzdialenom serveri.`
+    : "ARES automaticky vyberie variant Q4 podľa funkcií GPU. Prvé načítanie vyžaduje internet, podporované WebGPU a dostatok voľnej pamäte.";
   $("#load-ai-model").disabled = ready || aiBusy;
   $("#load-ai-model").textContent = ready ? "Model je načítaný" : aiBusy ? "Načítavam…" : "Stiahnuť a spustiť AI";
   $("#ai-prompt").disabled = !ready || aiBusy;
