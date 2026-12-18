@@ -3,7 +3,7 @@ import { inspectDeviceCapabilities } from "./device-capabilities.js";
 import { loadLocalModel, generateLocalReply, getLocalModelStatus, checkLocalModelCache, LOCAL_MODELS, getSelectedModelKey, setSelectedModel, resetLocalConversation, setGemmaTools, getLastGenerationStats, GEMMA_RUNTIME_INFO, cancelLocalGeneration } from "./local-ai.js";
 import { initResourceMonitor, updateResourceAIState } from "./resource-monitor.js";
 import { extractExplicitMemory, rankRelevantRecords } from "./memory.js";
-import { buildVerifiedExperience } from "./learning.js";
+import { buildVerifiedExperience, buildVerifiedCorrection } from "./learning.js";
 import { createGemmaTools } from "./gemma-tools.js";
 import { classifyAgentTask, buildAgentTurnPrompt } from "./agent-core.js";
 
@@ -93,10 +93,10 @@ async function renderMemories() {
   </article>`).join("") || '<div class="empty-state">Zatiaľ nemáš uložené žiadne spomienky. Môžeš ich pridať tlačidlom alebo v chate napísať „Zapamätaj si, že…“.</div>';
   const experienceHost = $("#experiences-list");
   experienceHost.innerHTML = experiences.filter((item) => item.status === "verified").map((item) => `<article class="note-item memory-item experience-item">
-    <div class="memory-card-top"><span class="memory-kind">POTVRDENÉ POUŽÍVATEĽOM</span>
+    <div class="memory-card-top"><span class="memory-kind">${item.source === "user-approved-correction" ? "OPRAVA POTVRDENÁ POUŽÍVATEĽOM" : "POTVRDENÉ POUŽÍVATEĽOM"}</span>
       <button class="text-button danger-text" type="button" data-action="delete-experience" data-id="${escapeHTML(item.id)}">Odstrániť</button>
     </div>
-    <h3>${escapeHTML(item.title)}</h3><p><strong>Otázka:</strong> ${escapeHTML(item.question)}</p><p><strong>Schválená odpoveď:</strong> ${escapeHTML(item.answer)}</p>
+    <h3>${escapeHTML(item.title)}</h3><p><strong>Otázka:</strong> ${escapeHTML(item.question)}</p>${item.originalAnswer ? `<p><strong>Pôvodná odpoveď:</strong> ${escapeHTML(item.originalAnswer)}</p>` : ""}<p><strong>${item.source === "user-approved-correction" ? "Opravená odpoveď" : "Schválená odpoveď"}:</strong> ${escapeHTML(item.answer)}</p>
     <div class="item-meta">OVERENÉ ${formatDate(item.updatedAt || item.createdAt)}</div>
   </article>`).join("") || '<div class="empty-state">Zatiaľ tu nie sú overené skúsenosti. Po dobrej odpovedi ju môžeš schváliť priamo v chate.</div>';
 }
@@ -249,6 +249,75 @@ function appendExperienceAction(responseNode, question, answer) {
   button.dataset.answer = String(answer).slice(0, 4000);
   button.textContent = "✦ Uložiť ako overenú skúsenosť";
   responseNode.parentElement.append(button);
+}
+
+
+function appendCorrectionAction(responseNode, question, originalAnswer) {
+  if (!responseNode?.parentElement || !question || !originalAnswer) return;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "text-button learning-correct-button";
+  button.dataset.action = "correct-experience";
+  button.dataset.question = String(question).slice(0, 2000);
+  button.dataset.originalAnswer = String(originalAnswer).slice(0, 4000);
+  button.textContent = "↺ Opraviť odpoveď a naučiť Gemmu";
+  responseNode.parentElement.append(button);
+}
+
+function openCorrectionEditor(button) {
+  if (!button?.parentElement || button.parentElement.querySelector(".learning-correction-form")) return;
+  const form = document.createElement("form");
+  form.className = "learning-correction-form";
+  const label = document.createElement("label");
+  label.textContent = "Ako mala Gemma správne odpovedať?";
+  const textarea = document.createElement("textarea");
+  textarea.name = "correction";
+  textarea.required = true;
+  textarea.minLength = 8;
+  textarea.maxLength = 4000;
+  textarea.rows = 4;
+  textarea.placeholder = "Napíš správnu odpoveď alebo opravený postup…";
+  const hint = document.createElement("small");
+  hint.textContent = "Oprava sa uloží lokálne a bude mať pri vyhľadávaní prednosť pred bežnými príkladmi.";
+  const actions = document.createElement("div");
+  actions.className = "learning-correction-actions";
+  const save = document.createElement("button");
+  save.type = "submit";
+  save.className = "primary-button";
+  save.textContent = "Uložiť opravu";
+  const cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.className = "text-button";
+  cancel.textContent = "Zrušiť";
+  cancel.addEventListener("click", () => form.remove());
+  actions.append(save, cancel);
+  form.append(label, textarea, hint, actions);
+  button.insertAdjacentElement("afterend", form);
+  button.disabled = true;
+  textarea.focus();
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!form.reportValidity()) return;
+    save.disabled = true;
+    try {
+      const record = buildVerifiedCorrection(
+        button.dataset.question,
+        button.dataset.originalAnswer,
+        textarea.value,
+        crypto.randomUUID()
+      );
+      await saveRecord("experiences", record);
+      button.textContent = "✓ Oprava uložená";
+      button.disabled = true;
+      form.remove();
+      await renderMemories();
+      await renderSettings();
+      showToast("Oprava schválená. Gemma ju pri podobných otázkach uprednostní.");
+    } catch (error) {
+      save.disabled = false;
+      showToast("Opravu sa nepodarilo uložiť: " + (error?.message || String(error)));
+    }
+  });
 }
 
 function appendAIMessage(role, text) {
@@ -473,7 +542,10 @@ async function sendAIMessage(event) {
     else if (answer) responseNode.textContent = answer;
     renderAIPerformance();
     appendGenerationEvidence(responseNode, getLastGenerationStats());
-    if (answer) appendExperienceAction(responseNode, prompt, answer);
+    if (answer) {
+      appendExperienceAction(responseNode, prompt, answer);
+      appendCorrectionAction(responseNode, prompt, answer);
+    }
     aiHistory.push({ role: "assistant", content: answer });
     if (aiHistory.length > 9) aiHistory.splice(1, aiHistory.length - 9);
     if (!answer) responseNode.textContent = "Model dokončil požiadavku, ale neposlal text. Skús krátku otázku: Ahoj.";
@@ -521,6 +593,7 @@ document.addEventListener("click", async (event) => {
   if (action === "new-project") openEditor("projects");
   if (action === "new-note") openEditor("notes");
   if (action === "new-memory") openEditor("memories");
+  if (action === "correct-experience") openCorrectionEditor(actionButton);
   if (action === "save-experience") {
     actionButton.disabled = true;
     try {
