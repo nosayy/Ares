@@ -29,4 +29,11 @@ for (const file of imports) {
 const css = readFileSync(path.resolve(root, "styles.css"), "utf8");
 assert.ok(!/@import\s+url\(["']https?:/i.test(css), "Offline shell must not require remote font imports");
 
+const localAI = readFileSync(path.resolve(root, "src/local-ai.js"), "utf8");
+const appSource = readFileSync(path.resolve(root, "src/app.js"), "utf8");
+assert.ok(localAI.includes("hasModelInCache"), "Local AI must check the persistent model cache");
+assert.ok(localAI.includes("checkLocalModelCache"), "Local AI must expose a cache status check");
+assert.ok(appSource.includes("Spustiť stiahnutý model"), "App must offer a launch action for a cached model");
+assert.ok(!appSource.includes('Prvé načítanie modelu vyžaduje internet.'), "Cached model startup must not be blocked while offline");
+
 console.log(`ARES smoke checks passed: ${requiredFiles.length} required files, PWA manifest, module imports and offline CSS.`);
