@@ -17,7 +17,7 @@ export function createGemmaTools({ listRecords, getWorkspaceCounts }) {
   return [
     {
       name: "search_local_workspace",
-      description: "Vyhľadaj relevantné používateľom uložené projekty, poznámky, spomienky a používateľom potvrdené skúsenosti v lokálnom ARES. Overené skúsenosti sú príklady odpovedí, ktoré používateľ výslovne schválil; stále skontroluj, či platia pre aktuálnu úlohu. Nástroj iba číta lokálne dáta a nič nemení.",
+      description: "Vyhľadaj relevantné používateľom uložené projekty, poznámky, spomienky a používateľom potvrdené skúsenosti v lokálnom ARES. Opravené skúsenosti sú používateľom potvrdené opravy a majú prednosť pred bežnými schválenými príkladmi. Stále skontroluj, či platia pre aktuálnu úlohu. Nástroj iba číta lokálne dáta a nič nemení.",
       parameters: {
         type: "object",
         properties: {
@@ -46,8 +46,8 @@ export function createGemmaTools({ listRecords, getWorkspaceCounts }) {
             type: kind,
             id: boundedText(record.id, 100),
             title: boundedText(record.title, 120),
-            description: kind === "Overená skúsenosť"
-              ? boundedText("Otázka: " + record.question + " Overená odpoveď: " + record.answer, 700)
+            description: ["Overená skúsenosť", "Opravená skúsenosť"].includes(kind)
+              ? boundedText("Otázka: " + record.question + (record.originalAnswer ? " Pôvodná chybná odpoveď: " + record.originalAnswer : "") + " Potvrdená odpoveď: " + record.answer, 700)
               : boundedText(record.description, 700),
             updatedAt: Number(record.updatedAt || record.createdAt || 0),
             relevance: score
