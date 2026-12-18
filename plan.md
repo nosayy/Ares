@@ -48,7 +48,7 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 ## Verification status
 - Repository files and commits: confirmed through GitHub.
 - Automated Node 24 syntax check: passed in GitHub Actions.
-- Initial smoke-test runner attempts failed; replaced with a direct Node smoke-check script. Latest run is pending; do not mark smoke checks passed yet.
+- Earlier smoke checks exposed a remaining remote Google Fonts import in CSS; it has now been removed. The direct Node smoke-check script is in place and the post-fix workflow run is pending.
 - Android install/offline behavior and local storage: not tested on POCO X7 Pro.
 - Local model performance: not tested; no model selected.
 
