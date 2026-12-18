@@ -33,6 +33,7 @@ const serviceWorker = readFileSync(path.resolve(root, "service-worker.js"), "utf
 assert.ok(serviceWorker.includes('const CACHE_NAME = "ares-shell-v11"'), "Resource monitor changes must invalidate the previous cached app shell");
 assert.ok(serviceWorker.includes('"./src/resource-monitor.js"'), "Offline app shell must cache the resource monitor module");
 
+const htmlSource = readFileSync(path.resolve(root, "index.html"), "utf8");
 const resourceMonitor = readFileSync(path.resolve(root, "src/resource-monitor.js"), "utf8");
 assert.ok(resourceMonitor.includes("performance.memory"), "Resource monitor must report browser-exposed JavaScript heap usage");
 assert.ok(resourceMonitor.includes("navigator.deviceMemory"), "Resource monitor must show the browser-provided device RAM estimate");
@@ -42,7 +43,6 @@ assert.ok(htmlSource.includes('id="resource-monitor-toggle"'), "Chat top bar mus
 
 const localAI = readFileSync(path.resolve(root, "src/local-ai.js"), "utf8");
 const appSource = readFileSync(path.resolve(root, "src/app.js"), "utf8");
-const htmlSource = readFileSync(path.resolve(root, "index.html"), "utf8");
 assert.ok(localAI.includes("max_tokens: 192"), "Local AI generation must use a conservative mobile token budget");
 assert.ok(localAI.includes("CreateWebWorkerMLCEngine"), "Local AI inference must run in a dedicated worker to keep the UI responsive");
 assert.ok(localAI.includes("hasModelInCache"), "Local AI must check the persistent model cache");
