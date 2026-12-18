@@ -1,11 +1,14 @@
 import { listRecords, saveRecord, getWorkspaceCounts } from "./storage.js";
 import { inspectDeviceCapabilities } from "./device-capabilities.js";
+import { loadLocalModel, generateLocalReply, getLocalModelStatus } from "./local-ai.js";
 
 const $ = (selector) => document.querySelector(selector);
 const views = ["studio", "projects", "notes", "ai", "settings"];
 const viewTitles = { studio: "Prehľad", projects: "Projekty", notes: "Poznámky", ai: "Lokálna AI", settings: "Nastavenia" };
 let editorType = "projects";
 let toastTimer;
+const aiHistory = [{ role: "system", content: "Si ARES, lokálny AI asistent pre vývoj hier. Odpovedaj po slovensky, jasne a prakticky. Pri programovaní vysvetľuj predpoklady a nikdy netvrď, že si spustil alebo otestoval kód, ak si to neurobil. Zatiaľ nemáš prístup k súborom projektu ani k nástrojom; nevymýšľaj si ich." }];
+let aiBusy = false;
 
 function showToast(message) {
   const toast = $("#toast");
@@ -28,6 +31,7 @@ function navigate(view) {
   if (view === "projects" || view === "studio") renderProjects();
   if (view === "notes") renderNotes();
   if (view === "settings") renderSettings();
+  if (view === "ai") refreshAIState();
 }
 
 function escapeHTML(value = "") {
@@ -121,6 +125,91 @@ async function runDiagnostics() {
   }
 }
 
+
+function appendAIMessage(role, text) {
+  const host = $("#ai-messages");
+  const article = document.createElement("article");
+  article.className = `ai-message ${role}`;
+  const name = document.createElement("strong");
+  name.textContent = role === "user" ? "TY" : "ARES";
+  const body = document.createElement("p");
+  body.textContent = text;
+  article.append(name, body);
+  host.append(article);
+  host.scrollTop = host.scrollHeight;
+  return body;
+}
+
+function refreshAIState() {
+  const ready = getLocalModelStatus().ready;
+  $("#ai-state-pill").textContent = ready ? "MODEL PRIPRAVEN" : "MODEL NIE JE NAČÍTANÝ";
+  $("#ai-state-pill").classList.toggle("ready", ready);
+  $("#ai-state-title").textContent = ready ? "Lokálna AI je spustená" : "Pripravený na prvé spustenie";
+  $("#ai-state-detail").textContent = ready
+    ? "Model beží v tomto zariadení. Odpovede sa negenerujú na vzdialenom serveri."
+    : "Model Qwen2.5 1.5B Q4 sa stiahne až po tvojom potvrdení. Prvé načítanie vyžaduje internet a WebGPU.";
+  $("#load-ai-model").disabled = ready || aiBusy;
+  $("#load-ai-model").textContent = ready ? "Model je načítaný" : aiBusy ? "Načítavam…" : "Stiahnuť a spustiť AI";
+  $("#ai-prompt").disabled = !ready || aiBusy;
+  $("#ai-send").disabled = !ready || aiBusy;
+}
+
+async function startLocalAI() {
+  if (aiBusy || getLocalModelStatus().ready) return;
+  if (!navigator.onLine) {
+    showToast("Prvé načítanie modelu vyžaduje internet.");
+    return;
+  }
+  aiBusy = true;
+  refreshAIState();
+  $("#ai-progress-wrap").hidden = false;
+  $("#ai-progress-text").textContent = "Kontrolujem WebGPU…";
+  try {
+    await loadLocalModel((progress) => {
+      const percent = Number.isFinite(progress.progress) ? Math.max(0, Math.min(100, progress.progress * 100)) : null;
+      $("#ai-progress-bar").style.width = percent === null ? "12%" : `${percent}%`;
+      $("#ai-progress-text").textContent = progress.text || (percent === null ? "Načítavam runtime…" : `Sťahujem model: ${percent.toFixed(0)} %`);
+    });
+    $("#ai-progress-bar").style.width = "100%";
+    $("#ai-progress-text").textContent = "Model je pripravený.";
+    appendAIMessage("assistant", "Som spustený lokálne v tvojom zariadení. Môžeme začať.");
+    showToast("Lokálna AI bola úspešne spustená.");
+  } catch (error) {
+    $("#ai-progress-text").textContent = error.message;
+    showToast(`AI sa nepodarilo spustiť: ${error.message}`);
+  } finally {
+    aiBusy = false;
+    refreshAIState();
+  }
+}
+
+async function sendAIMessage(event) {
+  event.preventDefault();
+  const prompt = $("#ai-prompt").value.trim();
+  if (!prompt || aiBusy || !getLocalModelStatus().ready) return;
+  $("#ai-prompt").value = "";
+  aiHistory.push({ role: "user", content: prompt });
+  appendAIMessage("user", prompt);
+  const responseNode = appendAIMessage("assistant", "");
+  aiBusy = true;
+  refreshAIState();
+  try {
+    const answer = await generateLocalReply(aiHistory, (partial) => {
+      responseNode.textContent = partial;
+      $("#ai-messages").scrollTop = $("#ai-messages").scrollHeight;
+    });
+    aiHistory.push({ role: "assistant", content: answer });
+    if (!answer) responseNode.textContent = "Model nevrátil text. Skús kratšiu otázku.";
+  } catch (error) {
+    responseNode.textContent = `Generovanie zlyhalo: ${error.message}`;
+    aiHistory.pop();
+  } finally {
+    aiBusy = false;
+    refreshAIState();
+    $("#ai-prompt").focus();
+  }
+}
+
 function updateNetworkState() {
   const online = navigator.onLine;
   $("#network-label").textContent = online ? "Pripojenie dostupné" : "Offline režim";
@@ -141,6 +230,8 @@ $("#editor-form").addEventListener("submit", saveEditor);
 $("#cancel-editor").addEventListener("click", () => $("#editor-dialog").close());
 $("#menu-toggle").addEventListener("click", () => $("#sidebar").classList.toggle("open"));
 $("#run-diagnostics").addEventListener("click", runDiagnostics);
+$("#load-ai-model").addEventListener("click", startLocalAI);
+$("#ai-chat-form").addEventListener("submit", sendAIMessage);
 $("#project-search").addEventListener("input", renderProjects);
 $("#note-search").addEventListener("input", renderNotes);
 window.addEventListener("online", updateNetworkState);
