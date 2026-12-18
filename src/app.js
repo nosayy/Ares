@@ -175,8 +175,10 @@ async function startLocalAI() {
     appendAIMessage("assistant", "Som spustený lokálne v tvojom zariadení. Môžeme začať.");
     showToast("Lokálna AI bola úspešne spustená.");
   } catch (error) {
-    $("#ai-progress-text").textContent = error.message;
-    showToast(`AI sa nepodarilo spustiť: ${error.message}`);
+    const detail = error?.message || String(error);
+    $("#ai-progress-text").textContent = `Nepodarilo sa: ${detail}`;
+    showToast("AI sa nepodarilo spustiť. Podrobnosti sú zobrazené pod indikátorom sťahovania.");
+    console.error("ARES local AI initialization failed:", error);
   } finally {
     aiBusy = false;
     refreshAIState();
