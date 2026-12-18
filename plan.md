@@ -59,7 +59,7 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 
 - [x] Reduce local generation load (192-token cap, conservative sampling, shorter two-turn context), batch streamed chat painting to animation frames, avoid forced autoscroll when the reader is above, debounce project/note search, and apply mobile-friendly content rendering hints. Dedicated Web Worker remains the inference isolation layer. Device-level latency and thermal stability still require a real POCO test.
 
-## Verification status
+- [x] Redesign ARES as a chat-first workspace: open directly into Chat, move Projects/Notes/AI model/Settings into navigation, keep model management separate, automatically start an already-cached model on launch, and provide a clear model setup path when it is not cached. Add a mobile-height chat layout with a bottom composer and safe-area spacing.\n\n## Verification status
 - Repository files and commits: confirmed through GitHub.
 - Automated Node 24 syntax check: passed in GitHub Actions.
 - The Node 24 syntax and smoke-check workflow passed for the previous AI integration commit; the latest adaptive-model change requires a fresh workflow run.
