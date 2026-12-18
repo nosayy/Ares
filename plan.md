@@ -43,16 +43,16 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 ## Backend deployment foundation
 - [x] Add a Render Blueprint for the existing Express backend, using Node 24, the `PORT` environment variable, and an HTTP readiness check.
 - [x] Add `/health` so managed hosting can verify that the backend process is ready.
-- [x] Keep `APP_URL`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` and `SESSION_SECRET` as dashboard-supplied environment variables; never commit their values.
+- [x] Keep `APP_URL`, `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` as dashboard-supplied environment variables; have Render generate `SESSION_SECRET`; never commit secret values.
 - [ ] User must create the Render service and set the environment variables; this cannot be completed from a GitHub commit alone.
 - [ ] Verify OAuth callback, secure cookies, GitHub API calls and web learning against the deployed backend.
-- [x] Make OAuth state restart-safe with a timestamped HMAC signature bound to an HttpOnly nonce cookie.
-- [x] Replace process-memory GitHub sessions with seven-day AES-256-GCM encrypted HttpOnly cookies; no external database or paid storage required.
-- [x] Require a private `SESSION_SECRET` on production hosting; Render generates a 256-bit value through the Blueprint, with key rotation/logout limitations documented.
-- [ ] Deploy with `SESSION_SECRET` and verify OAuth callback, encrypted cookie, restart recovery and logout on Android.
+- [~] Make OAuth state restart-safe with a timestamped HMAC signature bound to an HttpOnly nonce cookie (implementation committed; CI verification pending).
+- [~] Replace process-memory GitHub sessions with seven-day AES-256-GCM encrypted HttpOnly cookies; no external database or paid storage required (implementation committed; CI verification pending).
+- [~] Require a private `SESSION_SECRET` on production hosting; Render generates a 256-bit value through the Blueprint, with key rotation/logout limitations documented (CI verification pending).
+- [ ] Deploy the Render service, verify the generated `SESSION_SECRET`, then test OAuth callback, encrypted cookie, restart recovery and logout on Android.
 
 ## Next priorities
-1. **Deploy and verify the optional Node backend:** create the Render service from `render.yaml`, configure `APP_URL`, GitHub OAuth secrets and `SESSION_SECRET`, then verify OAuth, restart recovery and API from Android.
+1. **Deploy and verify the optional Node backend:** create the Render service from `render.yaml`, configure `APP_URL` and GitHub OAuth secrets, and confirm Render generated `SESSION_SECRET`, then verify OAuth, restart recovery and API from Android.
 2. **Verify Gemma on POCO X7 Pro:** confirm model startup, tool calls, Slovak answer quality, first-token latency, total latency, memory pressure, heat and stability; compare the same prompts with Qwen.
 3. **Harden the Gemma runtime:** verify LiteRT-LM 0.21.0 compatibility on Android Chrome, test cancel/recovery, and bundle or reliably cache the runtime for offline startup.
 4. **Improve local knowledge retrieval:** add a dedicated project/source index and later benchmark local embeddings; do not load full projects into every prompt.
