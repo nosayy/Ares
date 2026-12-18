@@ -1,4 +1,4 @@
-const CACHE_NAME = "ares-shell-v16";
+const CACHE_NAME = "ares-shell-v17";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -6,6 +6,7 @@ const APP_SHELL = [
   "./manifest.webmanifest",
   "./src/app.js",
   "./src/memory.js",
+  "./src/gemma-tools.js",
   "./src/storage.js",
   "./src/device-capabilities.js",
   "./src/resource-monitor.js",
