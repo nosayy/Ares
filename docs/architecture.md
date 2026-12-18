@@ -96,6 +96,7 @@ Gemma 4 E2B is the intended main assistant; Qwen remains the selectable fallback
 - The PWA remains a static GitHub Pages app. GitHub Pages serves static files and does not execute the Express server.
 - The optional full-stack deployment uses the same repository on a Node.js web-service host. The root `render.yaml` Blueprint starts `server.js` through `npm start`, and the Express server serves both the static ARES frontend and its same-origin `/api/*` routes.
 - `GET /health` is a minimal readiness endpoint for managed hosting. It confirms that the Express process can answer HTTP requests; it does not claim that GitHub OAuth is configured or that external providers are reachable.
+- `/api/web/fetch` validates public HTTP(S) URLs and redirect targets, enforces a ten-second total fetch/body timeout, and caps streamed response bodies at 1.5 MB.
 - Configure `APP_URL`, `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` as private host environment variables. `APP_URL` must exactly match the public HTTPS origin used to open the hosted ARES app and the OAuth callback must be registered as `{APP_URL}/auth/callback`.
 - The Render free service is optional and may spin down after inactivity. This is not a guaranteed always-on service.
 - OAuth state is stateless: a timestamped HMAC-SHA256 value is bound to the short-lived HttpOnly nonce cookie and expires after ten minutes.
