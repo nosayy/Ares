@@ -3,7 +3,7 @@ import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { extractExplicitMemory, normalizeSearchText, rankRelevantRecords } from "../src/memory.js";
 import { createGemmaTools } from "../src/gemma-tools.js";
-import { buildGemmaInitialMessages } from "../src/local-ai.js";
+import { buildGemmaInitialMessages, summarizeGemmaToolEvidence } from "../src/local-ai.js";
 import { classifyAgentTask, buildAgentTurnPrompt, buildAgentWorkflow } from "../src/agent-core.js";
 
 const root = process.cwd();
@@ -40,6 +40,11 @@ assert.deepEqual(restoredGemmaHistory, [
   { role: "assistant", content: "Predchádzajúca odpoveď" }
 ], "Gemma prefill must exclude the current user turn because sendMessageStream sends it separately");
 assert.ok(!restoredGemmaHistory.some((message) => message.content === "Aktuálna otázka"), "Current user prompt must never be duplicated in Gemma prefill");
+
+const searchEvidence = summarizeGemmaToolEvidence("search_local_workspace", { results: [{ title: "Orion" }] }, 12.6);
+assert.deepEqual(searchEvidence, { name: "search_local_workspace", success: true, durationMs: 13, resultCount: 1 }, "Gemma tool audit must record success, duration and result count without copying private result contents");
+const overviewEvidence = summarizeGemmaToolEvidence("get_local_workspace_overview", { projects: 2, notes: 3, memories: 1 }, 4);
+assert.deepEqual(overviewEvidence.counts, { projects: 2, notes: 3, memories: 1 }, "Workspace overview evidence must preserve only verified aggregate counts");
 
 assert.equal(classifyAgentTask("Oprav chybu, aplikácia padá pri načítaní").type, "debugging", "Agent router must classify debugging requests");
 assert.equal(classifyAgentTask("Napíš JavaScript funkciu na uloženie projektu").type, "coding", "Agent router must classify implementation requests");
