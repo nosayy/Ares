@@ -53,7 +53,7 @@ const MATCHERS = [
   ["planning", /\b(pl[aá]n|roadmap|priorit|postup|krok|mil[nn]ik|rozdel|organiz|napl[aá]nuj)/]
 ];
 
-const WORKSPACE_PATTERN = /\b(m[oô]j|moje|mojom|na[sš]om|tento projekt|tento k[oó]d|ulo[zž]en|pam[aä]t[aá]|predt[yý]m|minule|rozhodli|dohodli|pokra[cč]uj|projekt|hra|repozit[aá]r|s[uú]bor|pozn[aá]mk)\b/;
+const WORKSPACE_PATTERN = /\b(m[oô]j|moje|mojom|na[sš]om|tento projekt|tento k[oó]d|ulo[zž]en|pam[aä]t[aá]|predt[yý]m|minule|rozhodli|dohodli|pokra[cč]uj|repozit[aá]r|s[uú]bor|pozn[aá]mk)\b/;
 
 export function classifyAgentTask(prompt) {
   const normalized = normalizeSearchText(prompt);
