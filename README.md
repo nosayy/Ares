@@ -45,3 +45,8 @@ The first visit must happen online so the app shell and model runtime dependenci
 
 ## Target device
 POCO X7 Pro, 12 GB RAM, Android.
+
+
+## Optional full-stack backend
+
+GitHub Pages hosts the static PWA only. To enable the Express API (GitHub OAuth, GitHub repository operations and server-side web fetching), deploy the repository as a Node.js web service using the included [Render Blueprint](render.yaml). Follow [the deployment guide](docs/deployment.md). The hosted Node service serves both the frontend and API on one origin; the GitHub Pages URL does not gain backend capabilities automatically.
