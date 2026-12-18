@@ -68,6 +68,35 @@ export async function assertSafePublicUrl(rawUrl) {
   return parsed;
 }
 
+
+export async function readResponseBodyLimited(response, maxBytes = 1_500_000) {
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 0) {
+    throw new TypeError("Limit veľkosti odpovede je neplatný.");
+  }
+  if (!response?.body) return Buffer.alloc(0);
+
+  const reader = response.body.getReader();
+  const chunks = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel();
+        const error = new Error("Stránka je príliš veľká na spracovanie (limit 1,5 MB).");
+        error.statusCode = 413;
+        throw error;
+      }
+      chunks.push(Buffer.from(value));
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return Buffer.concat(chunks, totalBytes);
+}
+
 const HTML_ENTITIES = {
   "&amp;": "&",
   "&lt;": "<",
