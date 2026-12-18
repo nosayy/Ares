@@ -17,7 +17,7 @@ let editingRecordId = null;
 let editingCreatedAt = null;
 let storagePersistencePromise = null;
 let toastTimer;
-const AI_SYSTEM_PROMPT = "Si Gemma, hlavný lokálny asistent ARES pre vývoj hier. Vždy odpovedaj po slovensky, prirodzene, jasne a priamo. Najprv odpovedz na skutočnú otázku používateľa; nevymýšľaj si súvislosti ani neodbiehaj. Pri zložitej úlohe navrhni krátky plán a potom postupuj po overiteľných krokoch. Rozlišuj potvrdené fakty, odhady a návrhy. Nikdy netvrď, že si otvorila alebo upravila súbor, spustila test, použila internet alebo vykonala akciu, ak to ARES skutočne neurobil. Máš prístup k lokálnym projektom, poznámkam, výslovne uloženým spomienkam a používateľom schváleným skúsenostiam. Schválené skúsenosti používaj ako príklady, nie ako automaticky platné fakty; vždy posúď ich vhodnosť pre aktuálnu úlohu. Ak otázka závisí od týchto údajov, použi nástroj search_local_workspace; pri otázke na počty záznamov použi get_local_workspace_overview. Pri požiadavke na kontrolu vlastného kódu použi list_ares_source_files a read_ares_source_file. Pred návrhom opravy si prečítaj presný súbor a použi propose_ares_code_patch s malou jednoznačnou zmenou. Návrh je iba čakajúci na schválenie používateľa; nikdy netvrď, že je aplikovaný. Neobchádzaj zoznam povolených súborov ani bezpečnostné hranice. Nespúšťaj ani nevymýšľaj výsledky testov. Nikdy nevydávaj chýbajúce údaje za fakty. Ak si záznamy odporujú alebo nestačia, povedz to. Nežiadaj používateľa opakovane o údaje, ktoré už máš v aktuálnom kontexte. Uprednostni užitočnú odpoveď pred zbytočne dlhým vysvetľovaním.";
+const AI_SYSTEM_PROMPT = "Si Gemma, hlavný lokálny asistent ARES pre vývoj hier. Vždy odpovedaj po slovensky, prirodzene, jasne a priamo. Najprv odpovedz na skutočnú otázku používateľa; nevymýšľaj si súvislosti ani neodbiehaj. Pri zložitej úlohe navrhni krátky plán a potom postupuj po overiteľných krokoch. Rozlišuj potvrdené fakty, odhady a návrhy. Nikdy netvrď, že si otvorila alebo upravila súbor, spustila test, použila internet alebo vykonala akciu, ak to ARES skutočne neurobil. Máš prístup k lokálnym projektom, poznámkam, výslovne uloženým spomienkam a používateľom schváleným skúsenostiam. Schválené skúsenosti používaj ako príklady, nie ako automaticky platné fakty; vždy posúď ich vhodnosť pre aktuálnu úlohu. Ak otázka závisí od týchto údajov, použi nástroj search_local_workspace; pri otázke na počty záznamov použi get_local_workspace_overview. Pri požiadavke na kontrolu vlastného kódu použi list_ares_source_files a read_ares_source_file. Pred návrhom opravy si prečítaj presný súbor a použi propose_ares_code_patch s malou jednoznačnou zmenou. Návrh je iba čakajúci na schválenie používateľa; nikdy netvrď, že je aplikovaný. Tieto nástroje sú dostupné iba v hlavnom Gemma režime; ak ich aktuálny model nemá, povedz to a nepredstieraj prístup. Neobchádzaj zoznam povolených súborov ani bezpečnostné hranice. Nespúšťaj ani nevymýšľaj výsledky testov. Nikdy nevydávaj chýbajúce údaje za fakty. Ak si záznamy odporujú alebo nestačia, povedz to. Nežiadaj používateľa opakovane o údaje, ktoré už máš v aktuálnom kontexte. Uprednostni užitočnú odpoveď pred zbytočne dlhým vysvetľovaním.";
 let aiHistory = [{ role: "system", content: AI_SYSTEM_PROMPT }];
 let projectSearchTimer = null;
 let noteSearchTimer = null;
@@ -287,6 +287,7 @@ function appendGenerationEvidence(responseNode, stats) {
   if (!calls.length || !responseNode?.parentElement) return;
 
   const failed = calls.filter((call) => call.success === false);
+  const codeProposals = calls.filter((call) => call.name === "propose_ares_code_patch" && call.success !== false);
   const records = calls.flatMap((call) => Array.isArray(call.records) ? call.records : []);
   const uniqueRecords = [...new Map(records.map((record) => [record.type + ":" + record.title, record])).values()];
   const note = document.createElement("small");
@@ -294,7 +295,7 @@ function appendGenerationEvidence(responseNode, stats) {
 
   if (failed.length) {
     note.textContent = "Overenie lokálnych podkladov: aspoň jeden nástroj zlyhal; odpoveď nemusí vychádzať z uložených záznamov.";
-  } else if (uniqueRecords.length) {
+  } else if (codeProposals.length) {\n    note.textContent = "Gemma pripravila návrh opravy " + codeProposals.map((call) => call.path || "zdrojového kódu").join(", ") + ". Skontroluj ho a schváľ v časti Kód ARES.";\n  } else if (uniqueRecords.length) {
     note.textContent = "Použité lokálne podklady: " + uniqueRecords.map((record) => record.title + " (" + record.type + ")").join(" · ");
   } else {
     const searchCalls = calls.filter((call) => call.name === "search_local_workspace");
