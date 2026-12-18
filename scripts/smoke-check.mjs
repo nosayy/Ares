@@ -49,6 +49,7 @@ assert.ok(localAI.includes("hasModelInCache"), "Local AI must check the persiste
 assert.ok(localAI.includes("checkLocalModelCache"), "Local AI must expose a cache status check");
 assert.ok(htmlSource.includes('id="view-chat"') && htmlSource.includes('id="ai-chat-form"'), "PWA must open with a dedicated chat-first screen");
 assert.ok(appSource.includes('const views = ["chat"'), "Chat must be the primary navigation view");
+assert.ok(appSource.includes('if (syncState) syncState.textContent'), "Network updates must tolerate the removed optional sync-state element");
 assert.ok(appSource.includes('document.querySelectorAll("[data-view]").forEach((button) => {'), "Every navigation control must receive a direct click handler");
 assert.ok(!appSource.includes('event.target.closest("[data-view]")'), "View navigation must not depend on delegated event-target traversal");
 assert.ok(appSource.includes("startLocalAI().catch"), "A cached model must be auto-started on app launch");
