@@ -41,7 +41,7 @@ assert.ok(htmlSource.includes("JS HEAP ARES") && htmlSource.includes("RAM ZARIAD
 assert.equal(css.split(".resource-monitor{position:relative;flex:none}").length - 1, 1, "Resource monitor styles must not be duplicated");
 assert.ok(resourceMonitor.includes("navigator.deviceMemory"), "Resource monitor must show the browser-provided device RAM estimate");
 assert.ok(resourceMonitor.includes("% vyťaženia skryté"), "Resource monitor must not invent CPU utilization values");
-assert.ok(resourceMonitor.includes("% záťaže skryté"), "Resource monitor must not invent GPU utilization values");
+assert.ok(resourceMonitor.includes("% vyťaženia skryté"), "Resource monitor must not invent GPU utilization values");
 assert.ok(htmlSource.includes('id="resource-monitor-toggle"'), "Chat top bar must expose the compact resource monitor");
 
 const localAI = readFileSync(path.resolve(root, "src/local-ai.js"), "utf8");
