@@ -33,7 +33,7 @@ const renderConfig = readFileSync(path.resolve(root, "render.yaml"), "utf8");
 assert.ok(serverSource.includes('app.get("/health"'), "Node backend must expose a readiness endpoint for hosting health checks");
 assert.ok(renderConfig.includes("healthCheckPath: /health") && renderConfig.includes("startCommand: npm start"), "Render blueprint must start the Express server and use its health endpoint");
 assert.ok(renderConfig.includes("key: NODE_ENV") && renderConfig.includes("value: production"), "Render backend must run with production security behavior");
-assert.ok(renderConfig.includes("key: APP_URL") && renderConfig.includes("key: GITHUB_CLIENT_SECRET") && renderConfig.includes("key: SESSION_SECRET"), "Render blueprint must require secrets/configuration to be supplied outside source control");
+assert.ok(renderConfig.includes("key: APP_URL") && renderConfig.includes("key: GITHUB_CLIENT_SECRET") && renderConfig.includes("key: SESSION_SECRET") && renderConfig.includes("generateValue: true"), "Render blueprint must require secrets/configuration to be supplied outside source control");
 const oauthHelpersSource = readFileSync(path.resolve(root, "server/oauthHelpers.js"), "utf8");
 assert.ok(oauthHelpersSource.includes("createSessionCookie") && oauthHelpersSource.includes("aes-256-gcm"), "GitHub access tokens must be encrypted in stateless cookies");
 assert.ok(oauthHelpersSource.includes("createHmac") && !oauthHelpersSource.includes("new Map()"), "OAuth state must not depend on process-memory storage");
