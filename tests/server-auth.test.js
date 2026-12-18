@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import test from "node:test";
 import {
   consumeOAuthState,
@@ -16,6 +17,14 @@ test("OAuth state is signed, time-bounded and bound to its HttpOnly nonce", () =
   assert.equal(consumeOAuthState(state + "x", nonce), false);
   assert.equal(consumeOAuthState("", nonce), false);
   assert.equal(consumeOAuthState(state, ""), false);
+
+  const oldTimestamp = String(Date.now() - 11 * 60 * 1000);
+  const random = "a".repeat(32);
+  const nonceHash = crypto.createHash("sha256").update(nonce, "utf8").digest("hex");
+  const signature = crypto.createHmac("sha256", process.env["SESSION_SECRET"])
+    .update(`${oldTimestamp}.${random}.${nonceHash}`, "utf8")
+    .digest("hex");
+  assert.equal(consumeOAuthState(`${oldTimestamp}.${random}.${signature}`, nonce), false);
 });
 
 test("GitHub session cookie encrypts the access token and restores a bounded session", () => {
@@ -28,15 +37,14 @@ test("GitHub session cookie encrypts the access token and restores a bounded ses
 
   assert.ok(cookie.length < 3500);
   assert.equal(cookie.includes(token), false, "access token must not be readable in the cookie");
-  assert.deepEqual(readSessionCookie(cookie), {
-    accessToken: token,
-    mode: "pat",
-    user: {
-      login: "ares-user",
-      name: "ARES User",
-      avatarUrl: "https://avatars.githubusercontent.com/u/1"
-    },
-    expiresAt: readSessionCookie(cookie).expiresAt
+  const session = readSessionCookie(cookie);
+  assert.ok(session && session.expiresAt > Date.now());
+  assert.equal(session.accessToken, token);
+  assert.equal(session.mode, "pat");
+  assert.deepEqual(session.user, {
+    login: "ares-user",
+    name: "ARES User",
+    avatarUrl: "https://avatars.githubusercontent.com/u/1"
   });
 });
 
