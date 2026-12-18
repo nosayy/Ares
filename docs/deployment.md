@@ -8,6 +8,7 @@ ARES can run as a static PWA on GitHub Pages or as a full-stack Node.js app. The
 2. Connect the public repository `nosayy/Ares` and select branch `main`.
 3. Render reads the root `render.yaml` and prepares the Node.js web service.
 4. After the service is created, open its Environment settings and set:
+   - `NODE_ENV`: `production` (the Blueprint sets this automatically).
    - `APP_URL`: the exact public HTTPS URL assigned to the ARES web service, without a trailing slash.
    - `GITHUB_CLIENT_ID`: OAuth App client ID.
    - `GITHUB_CLIENT_SECRET`: OAuth App client secret.
