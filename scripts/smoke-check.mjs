@@ -29,6 +29,9 @@ for (const file of imports) {
 const css = readFileSync(path.resolve(root, "styles.css"), "utf8");
 assert.ok(!/@import\s+url\(["']https?:/i.test(css), "Offline shell must not require remote font imports");
 
+const serviceWorker = readFileSync(path.resolve(root, "service-worker.js"), "utf8");
+assert.ok(serviceWorker.includes('const CACHE_NAME = "ares-shell-v10"'), "Navigation changes must invalidate the previous cached app shell");
+
 const localAI = readFileSync(path.resolve(root, "src/local-ai.js"), "utf8");
 const appSource = readFileSync(path.resolve(root, "src/app.js"), "utf8");
 const htmlSource = readFileSync(path.resolve(root, "index.html"), "utf8");
@@ -38,6 +41,8 @@ assert.ok(localAI.includes("hasModelInCache"), "Local AI must check the persiste
 assert.ok(localAI.includes("checkLocalModelCache"), "Local AI must expose a cache status check");
 assert.ok(htmlSource.includes('id="view-chat"') && htmlSource.includes('id="ai-chat-form"'), "PWA must open with a dedicated chat-first screen");
 assert.ok(appSource.includes('const views = ["chat"'), "Chat must be the primary navigation view");
+assert.ok(appSource.includes('document.querySelectorAll("[data-view]").forEach((button) => {'), "Every navigation control must receive a direct click handler");
+assert.ok(!appSource.includes('event.target.closest("[data-view]")'), "View navigation must not depend on delegated event-target traversal");
 assert.ok(appSource.includes("startLocalAI().catch"), "A cached model must be auto-started on app launch");
 assert.ok(appSource.includes("requestAnimationFrame(paintResponse)"), "Chat updates must be batched to animation frames");
 assert.ok(appSource.includes("Spustiť stiahnutý model"), "App must offer a launch action for a cached model");
