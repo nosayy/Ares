@@ -143,6 +143,7 @@ See [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/sec
 - [x] Assemble per-turn instructions without changing the saved user prompt; retrieve local workspace context only when the task refers to stored/project information.
 - [x] Mark retrieved local records as untrusted data to prevent instructions inside notes from overriding ARES rules.
 - [x] Add behavioral tests for task classification, original-request preservation and untrusted-context boundaries.
+- [x] Record privacy-safe evidence for Gemma tool calls: tool name, success/failure, duration and bounded result counts without copying private result contents.
 - [ ] Add verified tool-result summaries, retry policy and evidence-based response checks to the agent loop.
 
 ## Gemma local tool safety boundary
