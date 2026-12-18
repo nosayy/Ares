@@ -55,11 +55,15 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 - Browser storage can be cleared; backup/export is required before relying on ARES for important work.
 - Never place tokens, credentials or model binaries in the public repository.
 
-- [x] Make the chat show a visible thinking state immediately after sending; accept streamed text chunks in string or text-part form and fall back to WebLLM `getMessage()` if the stream ends without text. Reduce the initial response limit to 384 tokens for a lighter first-device test.\n\n- [x] Move WebLLM inference into its documented dedicated Web Worker so token generation does not block the ARES interface; strengthen the Slovak system prompt and cap retained chat history to the latest eight turns. Model-size upgrade remains a separate device benchmark because a larger model needs more GPU memory and can be slower.
+- [x] Make the chat show a visible thinking state immediately after sending; accept streamed text chunks in string or text-part form and fall back to WebLLM `getMessage()` if the stream ends without text. Reduce the initial response limit to 384 tokens for a lighter first-device test.
+
+- [x] Move WebLLM inference into its documented dedicated Web Worker so token generation does not block the ARES interface; strengthen the Slovak system prompt and cap retained chat history to the latest eight turns. Model-size upgrade remains a separate device benchmark because a larger model needs more GPU memory and can be slower.
 
 - [x] Reduce local generation load (192-token cap, conservative sampling, shorter two-turn context), batch streamed chat painting to animation frames, avoid forced autoscroll when the reader is above, debounce project/note search, and apply mobile-friendly content rendering hints. Dedicated Web Worker remains the inference isolation layer. Device-level latency and thermal stability still require a real POCO test.
 
-- [x] Redesign ARES as a chat-first workspace: open directly into Chat, move Projects/Notes/AI model/Settings into navigation, keep model management separate, automatically start an already-cached model on launch, and provide a clear model setup path when it is not cached. Add a mobile-height chat layout with a bottom composer and safe-area spacing.\n\n## Verification status
+- [x] Redesign ARES as a chat-first workspace: open directly into Chat, move Projects/Notes/AI model/Settings into navigation, keep model management separate, automatically start an already-cached model on launch, and provide a clear model setup path when it is not cached. Add a mobile-height chat layout with a bottom composer and safe-area spacing.
+
+## Verification status
 - Repository files and commits: confirmed through GitHub.
 - Automated Node 24 syntax check: passed in GitHub Actions.
 - Latest Node 24 syntax and smoke-check workflow: passed on commit `2d836557673505a8bdb9d1b664a9ce8b4299a78b` before the current monitor refinement; a fresh run is triggered by this update.
@@ -75,5 +79,7 @@ See [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/sec
 - [x] Guard the removed dashboard's optional sync-state element so the network status update cannot abort app startup.
 - [x] Add a compact top-right resource monitor with browser-reported ARES JavaScript heap, approximate device RAM bucket, logical CPU thread count, WebGPU adapter information and AI activity state.
 - [x] Clearly mark actual CPU/GPU utilization and full model RAM/VRAM usage as unavailable rather than displaying fabricated percentages; show the model GPU-memory figure only as an estimate.
-- [x] Cache the new resource-monitor module in the offline app shell and add regression checks.\n- [x] Remove duplicated resource-monitor CSS; distinguish main-window JS heap from optional page-wide memory estimates and clearly label approximate device RAM.\n- [x] Refresh the offline app shell cache and strengthen monitor regression checks.
+- [x] Cache the new resource-monitor module in the offline app shell and add regression checks.
+- [x] Remove duplicated resource-monitor CSS; distinguish main-window JS heap from optional page-wide memory estimates and clearly label approximate device RAM.
+- [x] Refresh the offline app shell cache and strengthen monitor regression checks.
 - [ ] Verify the monitor visually and confirm readings on POCO X7 Pro; browser APIs do not expose system-wide CPU/GPU utilization or exact model VRAM allocation.
