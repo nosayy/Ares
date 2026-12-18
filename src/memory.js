@@ -20,6 +20,15 @@ export function extractExplicitMemory(prompt) {
   return memory && memory.length >= 4 ? memory.slice(0, 5000) : null;
 }
 
+function termMatches(text, term) {
+  const words = String(text || "").match(/[\\p{L}\\p{N}]{3,}/gu) || [];
+  return words.some((word) =>
+    word.includes(term) ||
+    term.includes(word) ||
+    (Math.min(word.length, term.length) >= 6 && word.slice(0, 6) === term.slice(0, 6))
+  );
+}
+
 export function rankRelevantRecords(prompt, collections = {}, limit = 4) {
   const terms = [...new Set(normalizeSearchText(prompt).match(/[\p{L}\p{N}]{3,}/gu) || [])]
     .filter((term) => !STOP_WORDS.has(term));
@@ -35,7 +44,7 @@ export function rankRelevantRecords(prompt, collections = {}, limit = 4) {
     const title = normalizeSearchText(candidate.record.title);
     const description = normalizeSearchText(candidate.record.description);
     const score = terms.reduce((total, term) =>
-      total + (title.includes(term) ? 5 : 0) + (description.includes(term) ? 2 : 0), 0
+      total + (termMatches(title, term) ? 5 : 0) + (termMatches(description, term) ? 2 : 0), 0
     ) * candidate.weight;
     return { ...candidate, score };
   }).filter((candidate) => candidate.score > 0)
