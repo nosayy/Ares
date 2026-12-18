@@ -43,7 +43,7 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 ## Backend deployment foundation
 - [x] Add a Render Blueprint for the existing Express backend, using Node 24, the `PORT` environment variable, and an HTTP readiness check.
 - [x] Add `/health` so managed hosting can verify that the backend process is ready.
-- [x] Keep `APP_URL`, `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` as dashboard-supplied environment variables; never commit their values.
+- [x] Keep `APP_URL`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` and `SESSION_SECRET` as dashboard-supplied environment variables; never commit their values.
 - [ ] User must create the Render service and set the environment variables; this cannot be completed from a GitHub commit alone.
 - [ ] Verify OAuth callback, secure cookies, GitHub API calls and web learning against the deployed backend.
 - [x] Make OAuth state restart-safe with a timestamped HMAC signature bound to an HttpOnly nonce cookie.
