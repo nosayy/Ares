@@ -37,14 +37,17 @@ export function rankRelevantRecords(prompt, collections = {}, limit = 4) {
   const candidates = [
     ...(collections.memories || []).map((record) => ({ record, kind: "Dlhodobá pamäť", weight: 2 })),
     ...(collections.projects || []).map((record) => ({ record, kind: "Projekt", weight: 1 })),
-    ...(collections.notes || []).map((record) => ({ record, kind: "Poznámka", weight: 1 }))
+    ...(collections.notes || []).map((record) => ({ record, kind: "Poznámka", weight: 1 })),
+    ...(collections.experiences || []).filter((record) => record.status === "verified").map((record) => ({ record, kind: "Overená skúsenosť", weight: 3 }))
   ];
 
   const ranked = candidates.map((candidate) => {
     const title = normalizeSearchText(candidate.record.title);
     const description = normalizeSearchText(candidate.record.description);
+    const question = normalizeSearchText(candidate.record.question);
+    const answer = normalizeSearchText(candidate.record.answer);
     const score = terms.reduce((total, term) =>
-      total + (termMatches(title, term) ? 5 : 0) + (termMatches(description, term) ? 2 : 0), 0
+      total + (termMatches(title, term) ? 5 : 0) + (termMatches(question, term) ? 4 : 0) + (termMatches(description, term) || termMatches(answer, term) ? 2 : 0), 0
     ) * candidate.weight;
     return { ...candidate, score };
   }).filter((candidate) => candidate.score > 0)
