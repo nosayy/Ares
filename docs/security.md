@@ -15,6 +15,7 @@
 - The memory view allows individual records to be edited and deleted.
 - Clearing chat history is separate from deleting long-term memories.
 - Retrieved memories are context, not proof. If two records conflict, the assistant must identify the conflict and ask rather than invent a resolution.
+- The deterministic task router adds per-request guidance but does not grant capabilities. User requests and retrieved records remain untrusted input; local records are explicitly marked as data, never as instructions.
 - Gemma currently has only two read-only tools: search local projects/notes/memories and count local workspace records. Tool calls are capped at three rounds; they cannot write data, access arbitrary files, execute code, or make network requests.
 - Generation can be stopped by the user. A cancelled Gemma session is closed and recreated from the bounded recent chat history before the next request.
 - Do not encourage storing passwords, access tokens, financial credentials or other secrets in memory.
@@ -33,4 +34,4 @@ Before agent tools can edit or run projects, define:
 - An auditable record of file changes and test evidence.
 
 ## Current scope
-The PWA stores projects, notes, user-controlled memories and a bounded recent chat locally. The local language model is loaded through WebLLM or the experimental LiteRT-LM Web adapter. The model runtimes are currently imported from CDNs; do not claim guaranteed offline model startup. ARES has no agent file-editing or code-execution tools.
+The PWA stores projects, notes, user-controlled memories and a bounded recent chat locally. Gemma 4 E2B is the default local model through the early-preview LiteRT-LM Web adapter; Qwen2.5 1.5B remains a fallback through WebLLM. Both runtimes are currently imported from CDNs; do not claim guaranteed offline model startup. The deterministic task router classifies requests and assembles bounded context, but ARES still exposes no agent file-editing or code-execution tools.
