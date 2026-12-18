@@ -11,6 +11,7 @@ ARES can run as a static PWA on GitHub Pages or as a full-stack Node.js app. The
    - `APP_URL`: the exact public HTTPS URL assigned to the ARES web service, without a trailing slash.
    - `GITHUB_CLIENT_ID`: OAuth App client ID.
    - `GITHUB_CLIENT_SECRET`: OAuth App client secret.
+   - `SESSION_SECRET`: a randomly generated secret with at least 32 characters (for example, 64 hexadecimal characters). Keep it private; changing it signs out every existing GitHub session.
 5. In the GitHub OAuth App settings, set **Authorization callback URL** to `{APP_URL}/auth/callback`.
 6. Open ARES through the Render URL, not the GitHub Pages URL, when using backend features.
 
@@ -19,7 +20,8 @@ The app and API are served from the same origin on Render, so browser requests t
 ## Important limits
 
 - The Render free web service can spin down after 15 minutes without inbound traffic and may take time to wake up. This is an optional free-tier hosting trade-off, not an always-on guarantee.
-- OAuth sessions are currently stored in server process memory. A restart or instance replacement signs the user out. Do not assume GitHub login survives restarts.
+- OAuth state is HMAC-signed and GitHub access tokens are stored in an AES-256-GCM encrypted HttpOnly cookie. With the same `SESSION_SECRET`, OAuth callbacks and sessions survive process restarts without a database. The cookie expires after seven days.
+- Logout clears the current browser's cookie. There is no server-side session registry, so a copied cookie remains usable until expiry or secret rotation; protect the browser and rotate `SESSION_SECRET` if compromise is suspected.
 - `/health` checks only that the HTTP server is responding. It does not test OAuth secrets or GitHub availability.
 - Never commit OAuth secrets or access tokens. Configure them only in the hosting dashboard.
 - GitHub Pages continues to work for local AI and local browser features that do not need the Express API.
