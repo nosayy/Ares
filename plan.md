@@ -17,7 +17,7 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 - Direct commits to GitHub main are preferred.
 
 ## Current milestone
-**M3 — Persistent local assistant context (implementation committed; automated verification pending)**
+**M4 — User-controlled long-term memory (implementation committed; CI and Android verification pending)**
 
 ## Completed
 - [x] Create repository, README and source-of-truth plan.
@@ -41,16 +41,16 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 - [x] Allow cached-model startup while offline, subject to browser availability of the WebLLM runtime and small support files.
 
 ## Next priorities
-1. **Verify on POCO X7 Pro:** finish the current model download, reopen ARES, confirm the cache check detects the same GPU-compatible Q4 variant, launch without a second full download, send a test prompt, and record load time, tokens/sec, memory pressure, heat and stability.
-2. **Offline verification:** confirm runtime and model can be reloaded after airplane-mode restart; bundle runtime locally if CDN import prevents reliable offline startup.
-3. **Model comparison:** compare 1.5B with a larger 3B/4B-class candidate only after measuring the first model.
-3. **Agent foundation:** define tool permissions, project workspace boundaries, resumable task state and evidence journal.
-4. **Studio workflows:** game design, architecture, code editing, QA and visual review; add 2D/2.5D/3D paths incrementally.
-5. **GitHub integration and delivery:** secure repository access, direct commits, export/build workflows within free limits.
+1. **Run CI on the long-term memory implementation:** confirm syntax checks and the expanded smoke suite pass on the latest main commit.
+2. **Verify on POCO X7 Pro:** test v1-to-v3 IndexedDB migration, memory save/edit/delete, explicit “Zapamätaj si…” commands, chat restore/clear and model responses with retrieved memory.
+3. **Offline verification:** the PWA shell and data are local, but model runtimes are imported from CDNs; test airplane-mode startup and then bundle/cache all runtime dependencies if needed.
+4. **Semantic retrieval:** benchmark a small local embedding model only after lexical memory retrieval is proven useful and its extra RAM/battery cost is measured.
+5. **Agent foundation:** define tool permissions, project workspace boundaries, resumable task state and evidence journal.
+6. **Studio workflows and GitHub integration:** game design, architecture, code editing, QA, visual review and safe repository actions.
 
 ## Critical blockers and limitations
 - The PWA shell is deployed on GitHub Pages; actual Android installation and offline behavior still require device verification.
-- The local AI runtime and persistent model-cache detection are integrated but have not yet been verified on the target phone. The cache check confirms the large model-weight cache; WebLLM may still need small runtime/config/tokenizer files. A startup crash caused by binding a missing optional diagnostics button has been fixed; the app shell cache was version-bumped so installed clients fetch the corrected script. No agent executor, game editor, GitHub integration, cloud sync or APK build pipeline exists yet.
+- The local AI runtime, persistent model-cache detection and new long-term memory have not yet been verified on the target phone. The cache check confirms model weights, but runtime dependencies are still loaded from CDNs and offline inference is not guaranteed. No agent executor, game editor, GitHub integration, cloud sync or APK build pipeline exists yet.
 - 12 GB RAM does not guarantee a model will fit or run acceptably.
 - Browser storage can be cleared; backup/export is required before relying on ARES for important work.
 - Never place tokens, credentials or model binaries in the public repository.
@@ -95,7 +95,7 @@ See [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/sec
 - Note: the LiteRT-LM JavaScript SDK is an early preview and currently supports the Gemma 4 web model family, not the smaller Gemma 3 1B Android artifact. Gemma 4 E2B Web is experimental in ARES; Qwen remains the safe default until device testing proves otherwise.
 
 
-## Persistent assistant context — CI passed; Android verification pending
+## Persistent assistant context — previous CI passed; Android verification pending
 - [x] Upgrade IndexedDB from v1 to v2 without deleting existing project or note stores.
 - [x] Persist the latest eight user/assistant chat messages locally and restore them after app restart.
 - [x] Add an explicit user control to clear the saved conversation.
@@ -104,3 +104,16 @@ See [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/sec
 - [x] Pass Node 24 JavaScript syntax validation and offline-shell smoke tests in GitHub Actions (run 50299946124, commit `eefd3eb4c87c77b505557813102e06efbd275e2b`).
 - [ ] Verify migration from an existing v1 database, conversation restore/clear, and context retrieval on Android Chrome.
 - Note: this is bounded conversation persistence plus lexical workspace retrieval. It is not yet autonomous fact extraction, semantic-vector memory, source-code indexing, or an agent with file-editing tools.
+
+
+## User-controlled long-term memory — implementation committed, CI pending
+- [x] Upgrade IndexedDB from v2 to v3 and add a separate `memories` store without deleting existing projects, notes or conversation history.
+- [x] Add a dedicated Memory view where the user can create, edit and delete individual memories.
+- [x] Support explicit chat commands beginning with `Zapamätaj si…` or `Ulož do pamäte…`; save the user's exact text locally without asking the small model to extract facts.
+- [x] Retrieve up to four relevant memory/project/note excerpts with Slovak diacritic normalization and lightweight lexical scoring.
+- [x] Request persistent browser storage when supported and display whether the browser granted it.
+- [x] Reset Gemma's internal conversation when chat history is cleared and recreate its conversation after four turns to bound retained context.
+- [x] Remove the extra assistant greeting on model startup so restored chat history is not visually polluted.
+- [ ] Verify all memory CRUD, v1→v3 migration and explicit memory commands in Android Chrome.
+- [ ] Add semantic embeddings only after measuring whether keyword retrieval is insufficient and benchmarking the extra local memory/compute cost.
+- Note: ARES stores only user-explicit or manually entered memories. It does not silently extract personal facts from ordinary chats. Retrieval is lexical, not vector/semantic search.
