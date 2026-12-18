@@ -5,6 +5,7 @@ let aiWorker = null;
 let activeModelId = null;
 let engineKind = null;
 let gemmaConversation = null;
+let gemmaTurnCount = 0;
 
 const MODEL_F16 = "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
 const MODEL_F32 = "Qwen2.5-1.5B-Instruct-q4f32_1-MLC";
@@ -180,6 +181,7 @@ export async function loadLocalModel(onProgress = () => {}) {
         engine = await Engine.create({ model: file, mainExecutorSettings: { maxNumTokens: 2048 } });
         engineKind = "litert";
         gemmaConversation = null;
+        gemmaTurnCount = 0;
         return engine;
       }
 
@@ -212,12 +214,18 @@ export async function loadLocalModel(onProgress = () => {}) {
   finally { enginePromise = null; }
 }
 
+export function resetLocalConversation() {
+  gemmaConversation = null;
+  gemmaTurnCount = 0;
+}
+
 export async function unloadLocalModel() {
   const current = engine;
   const kind = engineKind;
   engine = null;
   engineKind = null;
   gemmaConversation = null;
+  gemmaTurnCount = 0;
   activeModelId = null;
   if (kind === "litert" && current?.delete) {
     await current.delete();
@@ -238,6 +246,7 @@ async function generateGemmaReply(messages, onToken) {
       .filter((message) => ["system", "user", "assistant"].includes(message.role))
       .map((message) => ({ role: message.role, content: message.content }));
     gemmaConversation = await engine.createConversation({ preface: { messages: prefaceMessages } });
+    gemmaTurnCount = 0;
   }
   let answer = "";
   for await (const chunk of gemmaConversation.sendMessageStreaming(lastUser.content)) {
@@ -247,6 +256,11 @@ async function generateGemmaReply(messages, onToken) {
         onToken(answer);
       }
     }
+  }
+  gemmaTurnCount += 1;
+  if (gemmaTurnCount >= 4) {
+    gemmaConversation = null;
+    gemmaTurnCount = 0;
   }
   return answer.trim();
 }
