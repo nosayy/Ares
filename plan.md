@@ -55,7 +55,9 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 - Browser storage can be cleared; backup/export is required before relying on ARES for important work.
 - Never place tokens, credentials or model binaries in the public repository.
 
-- [x] Make the chat show a visible thinking state immediately after sending; accept streamed text chunks in string or text-part form and fall back to WebLLM `getMessage()` if the stream ends without text. Reduce the initial response limit to 384 tokens for a lighter first-device test.\n\n## Verification status
+- [x] Make the chat show a visible thinking state immediately after sending; accept streamed text chunks in string or text-part form and fall back to WebLLM `getMessage()` if the stream ends without text. Reduce the initial response limit to 384 tokens for a lighter first-device test.\n\n- [x] Move WebLLM inference into its documented dedicated Web Worker so token generation does not block the ARES interface; strengthen the Slovak system prompt and cap retained chat history to the latest eight turns. Model-size upgrade remains a separate device benchmark because a larger model needs more GPU memory and can be slower.
+
+## Verification status
 - Repository files and commits: confirmed through GitHub.
 - Automated Node 24 syntax check: passed in GitHub Actions.
 - The Node 24 syntax and smoke-check workflow passed for the previous AI integration commit; the latest adaptive-model change requires a fresh workflow run.
