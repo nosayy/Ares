@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test --test-reporter=spec tests/smoke.test.js",
+    "test": "node scripts/smoke-check.mjs",
     "check": "node --check --input-type=module < src/app.js && node --check --input-type=module < src/storage.js && node --check --input-type=module < src/device-capabilities.js && node --check service-worker.js"
   },
   "engines": {
