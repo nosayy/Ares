@@ -95,11 +95,12 @@ See [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/sec
 - Note: the LiteRT-LM JavaScript SDK is an early preview and currently supports the Gemma 4 web model family, not the smaller Gemma 3 1B Android artifact. Gemma 4 E2B Web is experimental in ARES; Qwen remains the safe default until device testing proves otherwise.
 
 
-## Persistent assistant context — implementation committed, awaiting CI/device checks
+## Persistent assistant context — CI passed; Android verification pending
 - [x] Upgrade IndexedDB from v1 to v2 without deleting existing project or note stores.
 - [x] Persist the latest eight user/assistant chat messages locally and restore them after app restart.
 - [x] Add an explicit user control to clear the saved conversation.
 - [x] Retrieve up to three relevant local projects/notes by title and description keywords and pass only those excerpts to the model.
 - [x] Restore prior turns into the LiteRT-LM conversation preface when Gemma is initialized after a reload.
+- [x] Pass Node 24 JavaScript syntax validation and offline-shell smoke tests in GitHub Actions (run 50299946124, commit `eefd3eb4c87c77b505557813102e06efbd275e2b`).
 - [ ] Verify migration from an existing v1 database, conversation restore/clear, and context retrieval on Android Chrome.
 - Note: this is bounded conversation persistence plus lexical workspace retrieval. It is not yet autonomous fact extraction, semantic-vector memory, source-code indexing, or an agent with file-editing tools.
