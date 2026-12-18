@@ -53,7 +53,7 @@ assert.ok(storage.includes("requestPersistentStorage"), "ARES should request per
 assert.ok(appSource.includes("restoreAIConversation()") && appSource.includes("persistAIConversation()"), "Chat history must survive app restarts using local IndexedDB");
 assert.ok(appSource.includes("findRelevantWorkspaceContext(prompt)") && appSource.includes('listRecords("memories")'), "The assistant must retrieve relevant local memories, projects and notes for context");
 assert.ok(appSource.includes("function extractExplicitMemory(prompt)"), "The user must be able to explicitly save a memory without model hallucination");
-assert.ok(appSource.includes("Zapamätaj som si to a ulož informáciu lokálne"), "Explicit memory save must confirm the exact stored content");
+assert.ok(appSource.includes("Zapamätal som si to a uložil informáciu lokálne"), "Explicit memory save must confirm the exact stored content");
 assert.ok(appSource.includes('action === "edit-memory"') && appSource.includes('action === "delete-memory"'), "Users must be able to edit and delete individual memories");
 assert.ok(appSource.includes("requestPersistentStorage()"), "Settings must expose the browser's persistent-storage status");
 assert.ok(htmlSource.includes('id="view-memories"') && htmlSource.includes('data-view="memories"'), "The long-term memory workspace must be navigable");
