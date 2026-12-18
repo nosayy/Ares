@@ -201,6 +201,35 @@ function renderAIPerformance() {
   detail.textContent = "Gemma 4 E2B · LiteRT-LM " + GEMMA_RUNTIME_INFO.version + " · " + finishLabel + " · " + toolLabel;
 }
 
+function appendGenerationEvidence(responseNode, stats) {
+  const calls = Array.isArray(stats?.toolCalls) ? stats.toolCalls : [];
+  if (!calls.length || !responseNode?.parentElement) return;
+
+  const failed = calls.filter((call) => call.success === false);
+  const records = calls.flatMap((call) => Array.isArray(call.records) ? call.records : []);
+  const uniqueRecords = [...new Map(records.map((record) => [record.type + ":" + record.title, record])).values()];
+  const note = document.createElement("small");
+  note.className = "ai-evidence";
+
+  if (failed.length) {
+    note.textContent = "Overenie lokálnych podkladov: aspoň jeden nástroj zlyhal; odpoveď nemusí vychádzať z uložených záznamov.";
+  } else if (uniqueRecords.length) {
+    note.textContent = "Použité lokálne podklady: " + uniqueRecords.map((record) => record.title + " (" + record.type + ")").join(" · ");
+  } else {
+    const searchCalls = calls.filter((call) => call.name === "search_local_workspace");
+    if (searchCalls.length && searchCalls.every((call) => call.resultCount === 0)) {
+      note.textContent = "Lokálne vyhľadávanie prebehlo, ale nenašlo relevantné uložené záznamy.";
+    } else {
+      const overview = calls.find((call) => call.name === "get_local_workspace_overview" && call.counts);
+      note.textContent = overview
+        ? "Lokálne úložisko: " + overview.counts.projects + " projektov · " + overview.counts.notes + " poznámok · " + overview.counts.memories + " spomienok."
+        : "ARES použil lokálny nástroj; konkrétne záznamy neboli vrátené.";
+    }
+  }
+
+  responseNode.parentElement.append(note);
+}
+
 function appendAIMessage(role, text) {
   const host = $("#ai-messages");
   const article = document.createElement("article");
@@ -422,6 +451,7 @@ async function sendAIMessage(event) {
     if (paintQueued) paintResponse();
     else if (answer) responseNode.textContent = answer;
     renderAIPerformance();
+    appendGenerationEvidence(responseNode, getLastGenerationStats());
     aiHistory.push({ role: "assistant", content: answer });
     if (aiHistory.length > 9) aiHistory.splice(1, aiHistory.length - 9);
     if (!answer) responseNode.textContent = "Model dokončil požiadavku, ale neposlal text. Skús krátku otázku: Ahoj.";
