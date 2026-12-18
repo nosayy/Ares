@@ -42,7 +42,7 @@ The PWA stores projects, notes, user-controlled memories, approved learning exam
 ## Optional backend deployment
 
 - The static GitHub Pages build does not run `server.js`. The optional Express backend must be deployed as a separate Node.js web service or served together with the frontend from that service.
-- The supplied Render Blueprint keeps `APP_URL`, `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` unset in source control; the operator must configure them in the hosting dashboard.
+- The supplied Render Blueprint keeps `APP_URL`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` and `SESSION_SECRET` unset in source control; the operator must configure them in the hosting dashboard.
 - Never paste OAuth client secrets into `render.yaml`, JavaScript, Git commits or chat.
 - OAuth state is a short-lived HMAC-signed value bound to a random HttpOnly nonce cookie. It is validated without process-local state, so a service restart during the GitHub redirect does not invalidate the callback.
 - GitHub OAuth/PAT sessions are stored in an AES-256-GCM encrypted, HttpOnly cookie. The access token is not readable from the cookie; the encryption key is supplied as `SESSION_SECRET` and must contain at least 32 characters. Use a randomly generated secret and keep it only in the hosting dashboard.
