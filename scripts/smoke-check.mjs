@@ -131,6 +131,7 @@ const storage = readFileSync(path.resolve(root, "src/storage.js"), "utf8");
 const memory = readFileSync(path.resolve(root, "src/memory.js"), "utf8");
 const localAI = readFileSync(path.resolve(root, "src/local-ai.js"), "utf8");
 const appSource = readFileSync(path.resolve(root, "src/app.js"), "utf8");
+const agentCoreSource = readFileSync(path.resolve(root, "src/agent-core.js"), "utf8");
 assert.ok(storage.includes("DB_VERSION = 4") && storage.includes("ai-conversations") && storage.includes("memories") && storage.includes("experiences"), "IndexedDB v4 must add learning experiences without removing existing stores");
 assert.ok(storage.includes("loadAIConversation") && storage.includes("saveAIConversation") && storage.includes("clearAIConversation"), "Conversation persistence must support restore, save and explicit deletion");
 assert.ok(storage.includes("requestPersistentStorage"), "ARES should request persistent browser storage when supported");
@@ -140,7 +141,7 @@ assert.ok(appSource.includes("buildVerifiedCorrection") && appSource.includes('a
 assert.ok(appSource.includes("findRelevantWorkspaceContext(prompt, task.requiresWorkspaceContext)") && appSource.includes("includeWorkspace = false"), "Approved learning experiences must be checked for every task, while full workspace records remain opt-in");
 assert.ok(agentCoreSource.includes("uprednostni jeho používateľom potvrdený postup"), "Gemma must be instructed to prefer approved corrections over ordinary examples");
 assert.ok(appSource.includes('listRecords("experiences")') && htmlSource.includes('id="experiences-list"'), "Approved learning experiences must be retrievable and manageable in the memory view");
-assert.ok(appSource.includes("findRelevantWorkspaceContext(prompt)") && appSource.includes('listRecords("memories")'), "The assistant must retrieve relevant local memories, projects and notes for context");
+assert.ok(appSource.includes("findRelevantWorkspaceContext(prompt, task.requiresWorkspaceContext)") && appSource.includes('listRecords("memories")'), "The assistant must retrieve relevant local memories, projects and notes for context when workspace context is requested");
 assert.ok(memory.includes("export function extractExplicitMemory(prompt)"), "The user must be able to explicitly save a memory without model hallucination");
 assert.ok(memory.includes("export function rankRelevantRecords"), "Memory retrieval must use a separate testable ranking module");
 assert.ok(appSource.includes("Zapamätal som si to a uložil informáciu lokálne"), "Explicit memory save must confirm the exact stored content");
