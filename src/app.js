@@ -1,6 +1,6 @@
 import { listRecords, saveRecord, getWorkspaceCounts } from "./storage.js";
 import { inspectDeviceCapabilities } from "./device-capabilities.js";
-import { loadLocalModel, generateLocalReply, getLocalModelStatus } from "./local-ai.js";
+import { loadLocalModel, generateLocalReply, getLocalModelStatus, checkLocalModelCache } from "./local-ai.js";
 
 const $ = (selector) => document.querySelector(selector);
 const views = ["studio", "projects", "notes", "ai", "settings"];
@@ -9,6 +9,8 @@ let editorType = "projects";
 let toastTimer;
 const aiHistory = [{ role: "system", content: "Si ARES, lokálny AI asistent pre vývoj hier. Odpovedaj po slovensky, jasne a prakticky. Pri programovaní vysvetľuj predpoklady a nikdy netvrď, že si spustil alebo otestoval kód, ak si to neurobil. Zatiaľ nemáš prístup k súborom projektu ani k nástrojom; nevymýšľaj si ich." }];
 let aiBusy = false;
+let aiCacheStatus = { checking: false, cached: null, error: null, modelId: null };
+let aiCacheCheckPromise = null;
 
 function showToast(message) {
   const toast = $("#toast");
@@ -31,7 +33,7 @@ function navigate(view) {
   if (view === "projects" || view === "studio") renderProjects();
   if (view === "notes") renderNotes();
   if (view === "settings") renderSettings();
-  if (view === "ai") refreshAIState();
+  if (view === "ai") { refreshAIState(); checkAIModelCache(); }
 }
 
 function escapeHTML(value = "") {
@@ -142,28 +144,60 @@ function appendAIMessage(role, text) {
 
 function refreshAIState() {
   const ready = getLocalModelStatus().ready;
-  $("#ai-state-pill").textContent = ready ? "MODEL PRIPRAVEN" : "MODEL NIE JE NAČÍTANÝ";
-  $("#ai-state-pill").classList.toggle("ready", ready);
-  $("#ai-state-title").textContent = ready ? "Lokálna AI je spustená" : "Pripravený na prvé spustenie";
+  $("#ai-state-pill").textContent = ready ? "MODEL PRIPRAVENÝ" : aiCacheStatus.checking ? "KONTROLUJEM ÚLOŽISKO" : aiCacheStatus.cached ? "MODEL ULOŽENÝ" : "MODEL NIE JE NAČÍTANÝ";
+  $("#ai-state-pill").classList.toggle("ready", ready || aiCacheStatus.cached === true);
+  $("#ai-state-title").textContent = ready
+    ? "Lokálna AI je spustená"
+    : aiCacheStatus.checking
+      ? "Kontrolujem uložený model"
+      : aiCacheStatus.cached
+        ? "Model už máš stiahnutý"
+        : "Pripravený na prvé spustenie";
   $("#ai-state-detail").textContent = ready
     ? `Model ${getLocalModelStatus().modelId} beží v tomto zariadení. Odpovede sa negenerujú na vzdialenom serveri.`
-    : "ARES automaticky vyberie variant Q4 podľa funkcií GPU. Prvé načítanie vyžaduje internet, podporované WebGPU a dostatok voľnej pamäte.";
-  $("#load-ai-model").disabled = ready || aiBusy;
-  $("#load-ai-model").textContent = ready ? "Model je načítaný" : aiBusy ? "Načítavam…" : "Stiahnuť a spustiť AI";
+    : aiCacheStatus.checking
+      ? "ARES overuje, či sú veľké váhy modelu uložené v tomto prehliadači."
+      : aiCacheStatus.cached
+        ? `Model ${aiCacheStatus.modelId} je uložený v zariadení. Pri spustení sa použije lokálna cache; celý model sa nebude sťahovať znova.`
+        : aiCacheStatus.error
+          ? `Stav cache sa nepodarilo overiť: ${aiCacheStatus.error}. Môžeš skúsiť načítanie; WebLLM samo použije dostupnú cache.`
+          : "ARES automaticky vyberie variant Q4 podľa funkcií GPU. Ak model ešte nie je uložený, prvé stiahnutie vyžaduje internet a dostatok voľnej pamäte.";
+  $("#load-ai-model").disabled = ready || aiBusy || aiCacheStatus.checking;
+  $("#load-ai-model").textContent = ready
+    ? "Model je načítaný"
+    : aiBusy
+      ? "Načítavam…"
+      : aiCacheStatus.checking
+        ? "Overujem model…"
+        : aiCacheStatus.cached
+          ? "Spustiť stiahnutý model"
+          : "Stiahnuť a spustiť AI";
   $("#ai-prompt").disabled = !ready || aiBusy;
   $("#ai-send").disabled = !ready || aiBusy;
 }
 
+async function checkAIModelCache() {
+  if (getLocalModelStatus().ready || aiCacheCheckPromise) return aiCacheCheckPromise;
+  aiCacheStatus = { checking: true, cached: null, error: null, modelId: null };
+  refreshAIState();
+  aiCacheCheckPromise = (async () => {
+    try {
+      aiCacheStatus = { ...(await checkLocalModelCache()), checking: false, error: null };
+    } catch (error) {
+      aiCacheStatus = { checking: false, cached: null, error: error?.message || String(error), modelId: null };
+    } finally {
+      aiCacheCheckPromise = null;
+      refreshAIState();
+    }
+  })();
+  return aiCacheCheckPromise;
+}
 async function startLocalAI() {
   if (aiBusy || getLocalModelStatus().ready) return;
-  if (!navigator.onLine) {
-    showToast("Prvé načítanie modelu vyžaduje internet.");
-    return;
-  }
   aiBusy = true;
   refreshAIState();
   $("#ai-progress-wrap").hidden = false;
-  $("#ai-progress-text").textContent = "Kontrolujem WebGPU…";
+  $("#ai-progress-text").textContent = aiCacheStatus.cached ? "Načítavam už stiahnutý model z tohto zariadenia…" : "Kontrolujem WebGPU a lokálnu cache…";
   try {
     await loadLocalModel((progress) => {
       const percent = Number.isFinite(progress.progress) ? Math.max(0, Math.min(100, progress.progress * 100)) : null;
@@ -171,7 +205,8 @@ async function startLocalAI() {
       $("#ai-progress-text").textContent = progress.text || (percent === null ? "Načítavam runtime…" : `Sťahujem model: ${percent.toFixed(0)} %`);
     });
     $("#ai-progress-bar").style.width = "100%";
-    $("#ai-progress-text").textContent = "Model je pripravený.";
+    $("#ai-progress-text").textContent = "Model je pripravený. Veľké súbory zostali uložené lokálne.";
+    aiCacheStatus = { checking: false, cached: true, error: null, modelId: getLocalModelStatus().modelId };
     appendAIMessage("assistant", "Som spustený lokálne v tvojom zariadení. Môžeme začať.");
     showToast("Lokálna AI bola úspešne spustená.");
   } catch (error) {
