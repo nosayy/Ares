@@ -174,6 +174,8 @@ See [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/sec
 - [x] Store the original answer alongside the user-corrected answer for traceability.
 - [x] Mark correction provenance separately; never trust automatic model captures.
 - [x] Rank user-approved corrections above ordinary approved examples in local retrieval.
+- [x] Retrieve relevant approved experiences for every assistant task, while keeping full project/note/memory recall conditional.
+- [x] Tell Gemma to prefer a matching approved correction while checking whether it still applies.
 - [x] Show correction provenance and original answer in the Memory view.
 - [x] Add regression tests for correction validation, provenance, ranking priority and UI wiring.
 - [ ] Verify correction flow and persistence on POCO X7 Pro after Pages deployment.
