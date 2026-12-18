@@ -34,6 +34,7 @@ const approvedExperience = buildVerifiedExperience("Ako optimalizovať Canvas hr
 assert.equal(approvedExperience.status, "verified", "A learning example must be explicitly user-approved before it becomes retrievable");
 assert.equal(isVerifiedExperience(approvedExperience), true, "Valid approved experience must pass the verification gate");
 assert.equal(isVerifiedExperience({ ...approvedExperience, status: "candidate" }), false, "Unapproved learning candidates must never enter retrieval");
+assert.equal(isVerifiedExperience({ ...approvedExperience, source: "automatic-model-capture" }), false, "Automatically captured model output must not become trusted learning");
 assert.throws(() => buildVerifiedExperience("Otázka", "krátke", "exp-2"), /úplnú odpoveď/, "Learning records must reject incomplete answers");
 const rankedExperience = rankRelevantRecords("optimalizovať Canvas", {
   memories: [], projects: [], notes: [],
