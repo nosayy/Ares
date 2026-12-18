@@ -98,4 +98,5 @@ Gemma 4 E2B is the intended main assistant; Qwen remains the selectable fallback
 - `GET /health` is a minimal readiness endpoint for managed hosting. It confirms that the Express process can answer HTTP requests; it does not claim that GitHub OAuth is configured or that external providers are reachable.
 - Configure `APP_URL`, `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` as private host environment variables. `APP_URL` must exactly match the public HTTPS origin used to open the hosted ARES app and the OAuth callback must be registered as `{APP_URL}/auth/callback`.
 - The Render free service is optional and may spin down after inactivity. This is not a guaranteed always-on service.
-- OAuth state and GitHub sessions currently live in process memory. A server restart or instance replacement invalidates active sessions; a persistent shared session store is a future hardening task.
+- OAuth state is stateless: a timestamped HMAC-SHA256 value is bound to the short-lived HttpOnly nonce cookie and expires after ten minutes.
+- GitHub access tokens are stored in a seven-day AES-256-GCM encrypted HttpOnly cookie, keyed by the private `SESSION_SECRET`. This survives restarts without a paid database or persistent disk. Logout clears the browser cookie; individual server-side revocation is not available, so a copied cookie remains valid until expiry or secret rotation.
