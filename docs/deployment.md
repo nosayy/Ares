@@ -16,7 +16,7 @@ ARES can run as a static PWA on GitHub Pages or as a full-stack Node.js app. The
 5. In the GitHub OAuth App settings, set **Authorization callback URL** to `{APP_URL}/auth/callback`.
 6. Open ARES through the Render URL, not the GitHub Pages URL, when using backend features.
 
-The app and API are served from the same origin on Render, so browser requests to `/api/*` and secure session cookies remain same-origin. Do not configure permissive cross-origin access as a workaround.
+The app and API are served from the same origin on Render, so browser requests to `/api/*` and secure session cookies remain same-origin. Auth cookies use `SameSite=Lax` and `Secure` in production; this also supports GitHub's top-level GET callback. Do not configure permissive cross-origin access as a workaround.
 
 ## Important limits
 
