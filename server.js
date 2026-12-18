@@ -192,7 +192,6 @@ app.get("/api/auth/status", (req, res) => {
 });
 
 app.post("/api/auth/logout", requireOriginForMutation, (req, res) => {
-  const sid = req.cookies?.[SESSION_COOKIE_NAME];
   res.clearCookie(SESSION_COOKIE_NAME, BASE_COOKIE_OPTIONS);
   res.json({ ok: true });
 });
