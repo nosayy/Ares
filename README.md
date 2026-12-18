@@ -9,12 +9,13 @@ The first PWA foundation is now in the repository:
 - Offline application-shell caching with a service worker.
 - Browser/device capability diagnostics for future local-AI benchmarking.
 - No external font or mandatory API dependency in the offline app shell.
+- Optional experimental Gemma 4 E2B Web model through LiteRT-LM; Qwen2.5 1.5B Q4 remains the default fallback.
 - Node 24 validation workflow with no third-party runtime packages.
 
 ## Open the app
 After GitHub Pages is enabled for this repository (Settings → Pages → deploy from the `main` branch / root), open the published Pages URL over HTTPS. On Android Chrome, use the browser menu and choose **Add to Home screen** / **Install app** when offered.
 
-The first visit must happen online so the app shell can be cached. Open it again once, then test offline mode. The Pages deployment and Android installation have not yet been verified.
+The first visit must happen online so the app shell can be cached. Open it again once, then test offline mode. The Pages deployment and Android installation have not yet been verified. The experimental Gemma 4 Web model and its performance have not yet been verified on the target phone.
 
 ## Goals
 - Run on the user's Android phone without requiring a PC.
