@@ -214,18 +214,23 @@ export async function loadLocalModel(onProgress = () => {}) {
   finally { enginePromise = null; }
 }
 
-export function resetLocalConversation() {
+export async function resetLocalConversation() {
+  const current = gemmaConversation;
   gemmaConversation = null;
   gemmaTurnCount = 0;
+  try {
+    await current?.delete?.();
+  } catch (error) {
+    console.warn("ARES Gemma conversation cleanup failed:", error);
+  }
 }
 
 export async function unloadLocalModel() {
   const current = engine;
   const kind = engineKind;
+  await resetLocalConversation();
   engine = null;
   engineKind = null;
-  gemmaConversation = null;
-  gemmaTurnCount = 0;
   activeModelId = null;
   if (kind === "litert" && current?.delete) {
     await current.delete();
@@ -259,8 +264,7 @@ async function generateGemmaReply(messages, onToken) {
   }
   gemmaTurnCount += 1;
   if (gemmaTurnCount >= 4) {
-    gemmaConversation = null;
-    gemmaTurnCount = 0;
+    await resetLocalConversation();
   }
   return answer.trim();
 }
