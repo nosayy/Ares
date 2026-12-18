@@ -1,6 +1,17 @@
 const DB_NAME = "ares-local-workspace";
-const DB_VERSION = 5;
-const STORES = ["projects", "notes", "ai-conversations", "memories", "experiences", "code-files", "code-proposals", "code-revisions"];
+const DB_VERSION = 7;
+const STORES = [
+  "projects",
+  "notes",
+  "ai-conversations",
+  "memories",
+  "experiences",
+  "knowledge",
+  "gemma-rules",
+  "code-files",
+  "code-proposals",
+  "code-revisions"
+];
 
 function openDatabase() {
   return new Promise((resolve, reject) => {
@@ -31,25 +42,6 @@ function openDatabase() {
       blocked = true;
       reject(new Error("Aktualizáciu databázy blokuje iná otvorená karta ARES. Zavri ostatné karty ARES a skús to znova."));
     };
-  });
-}
-
-async function transact(storeName, mode, operation) {
-  const db = await openDatabase();
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction(storeName, mode);
-    const store = transaction.objectStore(storeName);
-    let result;
-    try {
-      result = operation(store);
-    } catch (error) {
-      db.close();
-      reject(error);
-      return;
-    }
-    transaction.oncomplete = () => { db.close(); resolve(result?.result ?? result); };
-    transaction.onerror = () => { db.close(); reject(transaction.error || new Error("Operácia databázy zlyhala.")); };
-    transaction.onabort = () => { db.close(); reject(transaction.error || new Error("Operácia databázy bola prerušená.")); };
   });
 }
 
@@ -152,6 +144,48 @@ export async function clearAIConversation() {
 }
 
 export async function getWorkspaceCounts() {
-  const [projects, notes, memories, experiences] = await Promise.all([listRecords("projects"), listRecords("notes"), listRecords("memories"), listRecords("experiences")]);
-  return { projects: projects.length, notes: notes.length, memories: memories.length, experiences: experiences.length };
+  const [projects, notes, memories, experiences, knowledge, gemmaRules] = await Promise.all([
+    listRecords("projects"),
+    listRecords("notes"),
+    listRecords("memories"),
+    listRecords("experiences"),
+    listRecords("knowledge"),
+    listRecords("gemma-rules").catch(() => [])
+  ]);
+  return {
+    projects: projects.length,
+    notes: notes.length,
+    memories: memories.length,
+    experiences: experiences.length,
+    knowledge: knowledge.length,
+    gemmaRules: gemmaRules.length
+  };
+}
+
+export async function exportWorkspaceSnapshot() {
+  const exportableStores = ["projects", "notes", "memories", "experiences", "knowledge", "gemma-rules", "code-files", "code-proposals"];
+  const entries = await Promise.all(exportableStores.map(async (name) => [name, await listRecords(name)]));
+  return {
+    version: DB_VERSION,
+    exportedAt: new Date().toISOString(),
+    stores: Object.fromEntries(entries)
+  };
+}
+
+export async function importWorkspaceSnapshot(snapshot) {
+  if (!snapshot || typeof snapshot !== "object" || typeof snapshot.stores !== "object") {
+    throw new Error("Neplatný formát zálohy ARES.");
+  }
+  const allowedStores = new Set(["projects", "notes", "memories", "experiences", "knowledge", "gemma-rules", "code-files", "code-proposals"]);
+  let importedCount = 0;
+  for (const [storeName, records] of Object.entries(snapshot.stores)) {
+    if (!allowedStores.has(storeName) || !Array.isArray(records)) continue;
+    for (const record of records) {
+      if (record && typeof record.id === "string" && typeof record.title === "string") {
+        await saveRecord(storeName, record);
+        importedCount += 1;
+      }
+    }
+  }
+  return importedCount;
 }

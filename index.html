@@ -2,9 +2,9 @@
 <html lang="sk">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#10151d">
-  <meta name="description" content="ARES — bezplatné mobilné AI štúdio na vývoj hier.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#0b0f16">
+  <meta name="description" content="ARES — bezplatné mobilné AI štúdio na vývoj hier, prácu s GitHubom a lokálne učenie.">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,112 +15,719 @@
 </head>
 <body>
   <div class="app-shell">
-    <aside class="sidebar" id="sidebar">
+    <aside class="sidebar" id="sidebar" aria-label="Bočná navigácia">
       <a class="brand" href="./" aria-label="ARES domov">
-        <span class="brand-mark">A</span>
-        <span><strong>ARES</strong><small>GAME STUDIO</small></span>
+        <span class="brand-mark" aria-hidden="true">A</span>
+        <span class="brand-name">ARES</span>
       </a>
-      <div class="workspace-label">PRACOVNÝ PRIESTOR</div>
+      <div class="nav-section-label">Pracovný priestor</div>
       <nav class="main-nav" aria-label="Hlavná navigácia">
-        <button class="nav-item active" data-view="chat"><span class="nav-icon">✳</span> Chat</button>
-        <button class="nav-item" data-view="projects"><span class="nav-icon">▦</span> Projekty</button>
-        <button class="nav-item" data-view="notes"><span class="nav-icon">▤</span> Poznámky</button>
-        <button class="nav-item" data-view="memories"><span class="nav-icon">✧</span> Pamäť</button>
-        <button class="nav-item" data-view="code"><span class="nav-icon">⌘</span> Kód ARES</button>
-        <button class="nav-item" data-view="ai"><span class="nav-icon">◈</span> AI model</button>
+        <button class="nav-item active" type="button" data-view="chat">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg>
+          <span>Chat</span>
+        </button>
+        <button class="nav-item" type="button" data-view="code">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          <span>Kód ARES</span>
+        </button>
+        <button class="nav-item" type="button" data-view="github">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg>
+          <span>GitHub</span>
+        </button>
+        <button class="nav-item" type="button" data-view="sandbox">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <span>Náhľad hry</span>
+        </button>
+        <button class="nav-item" type="button" data-view="memories">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 2.4 1.2 4.5 3 5.7V17a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-2.3c1.8-1.2 3-3.3 3-5.7a7 7 0 0 0-7-7z"/><path d="M9 22h6"/></svg>
+          <span>Pamäť a učenie</span>
+        </button>
+        <button class="nav-item" type="button" data-view="projects">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Projekty</span>
+        </button>
+        <button class="nav-item" type="button" data-view="notes">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+          <span>Poznámky</span>
+        </button>
+        <button class="nav-item" type="button" data-view="ai">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M4.9 4.9l2.1 2.1m10 10 2.1 2.1M2 12h3m14 0h3M4.9 19.1 7 17m10-10 2.1-2.1"/></svg>
+          <span>AI model</span>
+        </button>
       </nav>
       <div class="sidebar-bottom">
-        <div class="offline-card"><span class="status-dot"></span><div><strong>Lokálny priestor</strong><small id="sync-state">Dáta zostávajú v zariadení</small></div></div>
-        <button class="nav-item" data-view="settings"><span class="nav-icon">⚙</span> Zariadenie a nastavenia</button>
-        <div class="sidebar-foot">ARES · 0 € CORE</div>
+        <div class="offline-card">
+          <div>
+            <strong>Lokálny priestor</strong>
+            <small id="sync-state">Dáta zostávajú v zariadení</small>
+          </div>
+        </div>
+        <button class="nav-item" type="button" data-view="settings">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Nastavenia</span>
+        </button>
       </div>
     </aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
 
     <main class="main-area">
       <header class="topbar">
-        <button class="icon-button mobile-menu" id="menu-toggle" aria-label="Otvoriť menu">☰</button>
-        <div class="breadcrumb"><span>ARES</span><i>/</i><strong id="page-title">Chat</strong></div>
-        <div class="topbar-right"><span class="connection"><span class="status-dot" id="network-dot"></span><span id="network-label">Kontrolujem pripojenie…</span></span><div class="resource-monitor" id="resource-monitor"><button class="resource-monitor-toggle" id="resource-monitor-toggle" type="button" aria-expanded="false" aria-controls="resource-monitor-panel" aria-label="Zobraziť využitie zariadenia"><span class="resource-monitor-icon">▥</span><span id="resource-monitor-short">RAM —</span></button><section class="resource-monitor-panel" id="resource-monitor-panel" hidden aria-label="Využitie zariadenia"><div class="resource-monitor-heading"><strong>VÝKON ZARIADENIA</strong><span id="resource-ai-state">AI neaktívna</span></div><div class="resource-monitor-grid"><div class="resource-monitor-stat"><small>JS HEAP ARES</small><strong id="resource-ram">—</strong><span id="resource-ram-detail">JS pamäť</span></div><div class="resource-monitor-stat"><small>RAM ZARIADENIA</small><strong id="resource-device-ram">—</strong><span>orientačný údaj</span></div><div class="resource-monitor-stat"><small>CPU</small><strong id="resource-cpu">—</strong><span id="resource-cpu-detail">vyťaženie nedostupné</span></div><div class="resource-monitor-stat"><small>GPU</small><strong id="resource-gpu">—</strong><span id="resource-gpu-detail">vyťaženie nedostupné</span></div></div><p class="resource-monitor-note" id="resource-monitor-note">RAM ARES je len JS heap. Nezahŕňa spoľahlivo pamäť AI workera ani GPU. Modelová pamäť a CPU/GPU percentá nie sú v prehliadači spoľahlivo merateľné.</p></section></div><button class="avatar" aria-label="ARES">A</button></div>
+        <div class="topbar-left">
+          <button class="icon-button mobile-menu" id="menu-toggle" type="button" aria-label="Otvoriť menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="breadcrumb"><span>ARES</span><span class="sep" aria-hidden="true">/</span><strong id="page-title">Chat</strong></div>
+        </div>
+        <div class="topbar-right">
+          <button class="topbar-ai-trigger" id="topbar-ai-trigger" type="button" data-view="ai" aria-label="Stav lokálneho AI modelu">
+            <span class="status-dot" id="topbar-ai-dot" aria-hidden="true"></span>
+            <span id="topbar-ai-label">AI čaká</span>
+          </button>
+          <span class="connection" aria-live="polite">
+            <span class="status-dot" id="network-dot" aria-hidden="true"></span>
+            <span id="network-label">Kontrolujem…</span>
+          </span>
+          <div class="resource-monitor" id="resource-monitor">
+            <button class="resource-monitor-toggle" id="resource-monitor-toggle" type="button" aria-expanded="false" aria-controls="resource-monitor-panel" aria-label="Zobraziť využitie zariadenia">
+              <span class="resource-monitor-icon" aria-hidden="true">▥</span>
+              <span id="resource-monitor-short" class="tabular-nums">RAM —</span>
+            </button>
+            <section class="resource-monitor-panel" id="resource-monitor-panel" hidden aria-label="Využitie zariadenia">
+              <div class="resource-monitor-heading">
+                <strong>Výkon zariadenia</strong>
+                <span id="resource-ai-state">AI neaktívna</span>
+              </div>
+              <div class="resource-monitor-grid">
+                <div class="resource-monitor-stat"><small>JS HEAP ARES</small><strong id="resource-ram" class="tabular-nums">—</strong><span id="resource-ram-detail">JS pamäť</span></div>
+                <div class="resource-monitor-stat"><small>RAM ZARIADENIA</small><strong id="resource-device-ram" class="tabular-nums">—</strong><span>orientačný údaj</span></div>
+                <div class="resource-monitor-stat"><small>CPU</small><strong id="resource-cpu" class="tabular-nums">—</strong><span id="resource-cpu-detail">vyťaženie nedostupné</span></div>
+                <div class="resource-monitor-stat"><small>GPU</small><strong id="resource-gpu">—</strong><span id="resource-gpu-detail">vyťaženie nedostupné</span></div>
+              </div>
+              <p class="resource-monitor-note" id="resource-monitor-note">RAM ARES je len JS heap. Nezahŕňa spoľahlivo pamäť AI workera ani GPU. Modelová pamäť a CPU/GPU percentá nie sú v prehliadači spoľahlivo merateľné.</p>
+            </section>
+          </div>
+        </div>
       </header>
 
+      <!-- CHAT VIEW -->
       <section class="view active chat-view" id="view-chat">
-        <div class="chat-welcome">
-          <div class="chat-mark">A</div>
-          <div><div class="eyebrow">LOKÁLNY AI ASISTENT</div><h1>Ahoj, som <span>ARES.</span></h1><p>Čo dnes spolu vytvoríme?</p></div>
-        </div>
         <div class="chat-model-gate" id="chat-model-gate">
-          <span class="status-dot" id="chat-model-dot"></span>
-          <div class="chat-model-copy"><strong id="chat-model-title">Kontrolujem lokálny model…</strong><small id="chat-model-detail">Ak je model už uložený, ARES ho po otvorení automaticky spustí.</small></div>
-          <button class="secondary-button" type="button" data-view="ai">Nastaviť AI</button>
+          <span class="status-dot" id="chat-model-dot" aria-hidden="true"></span>
+          <div class="chat-model-copy">
+            <strong id="chat-model-title">Kontrolujem lokálny model…</strong>
+            <small id="chat-model-detail">Ak je model uložený, spustí sa automaticky.</small>
+          </div>
+          <button class="secondary-button" type="button" data-view="ai">Spustiť AI</button>
         </div>
+
+        <!-- Live Activity Inspector Banner (shows what ARES is currently reading/editing) -->
+        <div class="live-activity-banner" id="live-activity-banner" hidden>
+          <div class="live-activity-copy">
+            <strong id="live-activity-title">ARES pracuje so súborom</strong>
+            <small id="live-activity-detail">Pripravujem zmenu…</small>
+          </div>
+          <div class="live-activity-actions">
+            <button class="secondary-button" id="live-activity-inspect" type="button">Otvoriť</button>
+          </div>
+        </div>
+
         <div class="ai-chat-panel chat-first-panel">
-          <div class="ai-chat-heading"><div><div class="eyebrow">LOKÁLNA PAMÄŤ</div><h2>Uložený rozhovor</h2></div><div class="ai-chat-heading-actions"><span class="ai-local-label"><span class="status-dot"></span> V zariadení</span><button class="secondary-button" id="ai-clear-chat" type="button">Vymazať</button></div></div>
-          <div class="ai-messages" id="ai-messages" role="log" aria-live="polite" aria-relevant="additions text"><div class="ai-message assistant"><strong>ARES</strong><p>Som ARES s Gemma 4 E2B ako hlavným lokálnym asistentom. Pomôžem s herným dizajnom, programovaním, grafikou aj plánovaním. Ak je model uložený, načítam ho automaticky.</p></div></div>
-          <form class="ai-composer" id="ai-chat-form"><textarea id="ai-prompt" rows="1" maxlength="2000" placeholder="Napíš správu pre ARES…" disabled required aria-label="Správa pre ARES"></textarea><button class="secondary-button ai-stop-button" id="ai-stop" type="button" disabled hidden>Stop</button><button class="primary-button send-button" id="ai-send" type="submit" disabled aria-label="Odoslať správu">➤</button></form>
-          <div class="ai-chat-foot">ARES spracúva správy priamo v tvojom zariadení. Odpovede môžu trvať podľa výkonu modelu.</div>
+          <div class="ai-chat-heading">
+            <div class="chat-context-meta">
+              <h2>Agent ARES</h2>
+              <span class="muted-meta" id="chat-context-label">Projekt: Všetky · Pamäť aktívna</span>
+            </div>
+            <div class="ai-chat-heading-actions">
+              <button class="secondary-button compact-btn" id="ai-clear-chat" type="button">Vymazať</button>
+            </div>
+          </div>
+
+          <div class="chat-mode-bar" aria-label="Nastavenie odpovede Gemmy">
+            <select id="chat-thinking-mode" aria-label="Režim myslenia Gemmy">
+              <option value="fast">⚡ Rýchla odpoveď</option>
+              <option value="auto" selected>⚖️ Podľa profilu</option>
+              <option value="think">🧠 Hlboké myslenie</option>
+            </select>
+            <select id="chat-tool-mode" aria-label="Rozsah nástrojov">
+              <option value="auto" selected>🛠️ Nástroje: Auto</option>
+              <option value="all">🧰 Všetky nástroje</option>
+              <option value="off">💬 Len chat (najrýchlejšie)</option>
+            </select>
+            <span class="muted-meta chat-cap-badge" id="chat-cap-badge">WebGPU Worker</span>
+          </div>
+
+          <div class="ai-messages" id="ai-messages" role="log" aria-live="polite" aria-relevant="additions text">
+            <div class="ai-message assistant">
+              <strong>ARES · GEMMA 4</strong>
+              <p>Som ARES s Gemma 4 (2026 WebGPU Worker). Odpovedám bez zasekávania mobilu, vidím aj obrázky/screenshoty, viem uvažovať nad zložitým kódom, spúšťať hry priamo v sandboxe, pracovať s GitHubom a učiť sa z internetu.</p>
+            </div>
+          </div>
+
+          <!-- Mobile-first Thumb-Zone Quick Prompts + Slash Commands -->
+          <div class="chat-quick-bar" id="chat-quick-bar" aria-label="Rýchle príkazy">
+            <button class="quick-chip" type="button" data-prompt="Vymysli novú 2D hru pre mobil a navrhni kompletné súbory (index.html, style.css, game.js) do môjho pripojeného GitHub repozitára.">Celá hra na GitHub</button>
+            <button class="quick-chip" type="button" data-prompt="Skontroluj súbory v mojom pripojenom GitHub repozitári a navrhni prvé zlepšenie.">GitHub kontrola</button>
+            <button class="quick-chip" type="button" data-prompt="Vytvor krátku 2D Canvas minihru v jednom HTML súbore a spusti ju v sandboxe.">Vytvoriť minihru</button>
+            <button class="quick-chip" type="button" data-prompt="Prečítaj modul src/agent-core.js a navrhni malé vylepšenie smerovania.">Vylepšiť ARES</button>
+            <button class="quick-chip" type="button" data-prompt="Vyhľadaj na internete tipy na optimalizáciu HTML5 Canvas hier pre mobil.">Učiť sa z webu</button>
+          </div>
+
+          <div class="slash-menu" id="slash-menu" hidden role="listbox" aria-label="Príkazy agenta">
+            <button class="slash-item" type="button" data-slash="/github "><span>/github</span><small>Skontroluj pripojený GitHub repozitár</small></button>
+            <button class="slash-item" type="button" data-slash="/kod "><span>/kod</span><small>Navrhni úpravu modulu ARES</small></button>
+            <button class="slash-item" type="button" data-slash="/web "><span>/web</span><small>Vyhľadaj a nauč sa z internetu</small></button>
+            <button class="slash-item" type="button" data-slash="Zapamätaj si, že "><span>/zapamataj</span><small>Ulož fakt do dlhodobej pamäte</small></button>
+            <button class="slash-item" type="button" data-action="open-sandbox"><span>/hra</span><small>Otvor herný sandbox na testovanie</small></button>
+          </div>
+
+          <div class="chat-attachment-bar" id="chat-attachment-bar" hidden>
+            <img id="chat-attachment-thumb" alt="Priložený obrázok pre Gemmu">
+            <span id="chat-attachment-name"></span>
+            <button class="text-button danger-text" id="chat-attachment-clear" type="button">Odstrániť</button>
+          </div>
+
+          <form class="ai-composer" id="ai-chat-form">
+            <input id="ai-image-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+            <button class="icon-button voice-button" id="ai-image-btn" type="button" title="Priložiť obrázok alebo screenshot" aria-label="Priložiť obrázok">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            </button>
+            <button class="icon-button voice-button" id="ai-voice-btn" type="button" title="Hlasový vstup" aria-label="Hlasové diktovanie">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+            </button>
+            <textarea id="ai-prompt" rows="1" maxlength="2000" placeholder="Napíš správu, prilož obrázok alebo / pre príkazy…" disabled aria-label="Správa pre ARES"></textarea>
+            <button class="secondary-button ai-stop-button" id="ai-stop" type="button" disabled hidden>Stop</button>
+            <button class="primary-button send-button" id="ai-send" type="submit" disabled aria-label="Odoslať správu">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </button>
+          </form>
         </div>
       </section>
 
+      <!-- CODE STUDIO VIEW -->
+      <section class="view" id="view-code">
+        <div class="page-intro compact-intro">
+          <h1>Kód ARES</h1>
+          <p>Živá kontrola modulov, jednotný diff po riadkoch, schválenie, vrátenie verzie späť a priame odoslanie na GitHub.</p>
+        </div>
+
+        <div class="mobile-segmented" id="code-mobile-tabs" role="tablist" aria-label="Prepínač sekcie kódu">
+          <button class="seg-btn active" type="button" data-code-tab="list" role="tab" aria-selected="true">Moduly a návrhy</button>
+          <button class="seg-btn" type="button" data-code-tab="inspector" role="tab" aria-selected="false">Inšpektor kódu</button>
+        </div>
+
+        <div class="studio-split" data-mobile-pane="list" id="code-studio-split">
+          <div class="studio-pane code-list-pane">
+            <div class="section-heading">
+              <div>
+                <h2>Povolené moduly ARES</h2>
+                <span class="muted-meta">Ťuknutím otvoríš kód a históriu revízií</span>
+              </div>
+            </div>
+            <div id="code-source-files" class="code-file-list"></div>
+
+            <div class="section-heading code-proposals-heading">
+              <div>
+                <h2>Návrhy zmien a živý náhľad</h2>
+                <span class="muted-meta">Každá úprava vyžaduje kontrolu a potvrdenie</span>
+              </div>
+              <button class="primary-button compact-btn" id="approve-all-proposals-btn" type="button" hidden>Schváliť všetko čakajúce</button>
+            </div>
+            <div id="code-proposals" class="code-proposal-list"></div>
+          </div>
+
+          <div class="studio-pane code-inspector-pane">
+            <div class="inspector-header">
+              <div>
+                <h2 id="code-inspector-title">Inšpektor kódu</h2>
+                <span class="muted-meta" id="code-inspector-meta">Vyber modul alebo skontroluj aktívny návrh Gemmy</span>
+              </div>
+              <div class="inspector-actions" id="code-inspector-actions"></div>
+            </div>
+            <div class="code-live-banner" id="code-live-banner" hidden>
+              <strong id="code-live-banner-title">Aktívna úprava Gemmy</strong>
+              <span id="code-live-banner-detail"></span>
+            </div>
+            <pre class="code-viewer" id="code-viewer"><code>Vyber ľubovoľný modul zo zoznamu na zobrazenie zdrojového kódu s číslami riadkov.</code></pre>
+            <div class="revisions-block" id="code-revisions-block" hidden>
+              <h3>História revízií a vrátenie späť</h3>
+              <div id="code-revisions-list" class="revision-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- GITHUB WORKSPACE VIEW -->
+      <section class="view" id="view-github" data-github-pane="files">
+        <div class="page-intro compact-intro">
+          <h1>GitHub štúdio</h1>
+          <p>Prehliadaj repozitáre, nechaj ARES navrhovať zmeny, spúšťaj herné súbory a sleduj commity, PR aj GitHub Actions.</p>
+        </div>
+
+        <section class="surface-block github-auth-panel" id="github-auth-panel">
+          <div class="github-auth-status">
+            <div>
+              <strong id="github-connection-title">GitHub nie je pripojený</strong>
+              <p class="muted-meta" id="github-connection-detail">Pripoj svoj účet cez OAuth okno alebo bezpečnú serverovú reláciu tokenom.</p>
+            </div>
+            <div class="github-auth-buttons">
+              <button class="primary-button" id="github-oauth-btn" type="button">Pripojiť cez GitHub OAuth</button>
+              <button class="secondary-button" id="github-disconnect-btn" type="button" hidden>Odpojiť</button>
+            </div>
+          </div>
+          <div class="github-callback-hint" id="github-callback-hint">
+            <span class="muted-meta">Authorization callback URL pre túto reláciu:</span>
+            <code id="github-callback-url" class="tabular-nums"></code>
+            <button class="secondary-button" id="github-copy-callback" type="button">Kopírovať URL</button>
+          </div>
+          <details class="github-token-details" id="github-token-details">
+            <summary>Alebo pripojiť cez osobný GitHub token (uložený iba v relácii servera)</summary>
+            <form id="github-token-form" class="inline-form">
+              <input id="github-token-input" type="password" autocomplete="off" placeholder="github_pat_... alebo ghp_..." aria-label="GitHub Personal Access Token" required>
+              <button class="secondary-button" type="submit">Overiť a pripojiť</button>
+            </form>
+            <p class="muted-meta">Token sa neukladá v prehliadači ani v localStorage. Slúži iba pre aktuálnu chránenú reláciu servera.</p>
+          </details>
+        </section>
+
+        <section class="github-workspace" id="github-workspace" hidden>
+          <div class="github-workspace-bar">
+            <button class="secondary-button compact-btn" id="github-toggle-new-repo" type="button">＋ Nový repozitár</button>
+            <span class="muted-meta">Vyber repozitár alebo založ nový pre ďalšiu hru.</span>
+          </div>
+          <form id="github-new-repo-form" class="surface-block github-new-repo-form" hidden>
+            <div class="section-heading">
+              <div>
+                <strong>Vytvoriť nový GitHub repozitár</strong>
+                <div class="muted-meta">Založí nový repozitár s počiatočnou vetvou a súborom README.</div>
+              </div>
+              <button class="text-button" id="github-cancel-new-repo" type="button">Zrušiť</button>
+            </div>
+            <div class="github-selectors">
+              <div class="field-group">
+                <label for="github-new-repo-name">Názov repozitára</label>
+                <input id="github-new-repo-name" type="text" maxlength="100" required pattern="[A-Za-z0-9._-]+" placeholder="napr. ares-space-dodge">
+              </div>
+              <div class="field-group">
+                <label for="github-new-repo-desc">Popis hry (voliteľné)</label>
+                <input id="github-new-repo-desc" type="text" maxlength="200" placeholder="2D mobilná hra vytvorená v ARES">
+              </div>
+              <div class="field-group">
+                <label class="checkbox-row" for="github-new-repo-private">
+                  <input id="github-new-repo-private" type="checkbox">
+                  <span>Súkromný repozitár</span>
+                </label>
+              </div>
+            </div>
+            <button class="primary-button compact-btn" id="github-create-repo-btn" type="submit">Vytvoriť repozitár na GitHube</button>
+          </form>
+          <div class="github-selectors">
+            <div class="field-group">
+              <label for="github-repo-select">Repozitár</label>
+              <select id="github-repo-select"></select>
+            </div>
+            <div class="field-group">
+              <label for="github-branch-select">Vetva</label>
+              <select id="github-branch-select"></select>
+            </div>
+            <div class="field-group field-search">
+              <label for="github-file-search">Filter súborov</label>
+              <input id="github-file-search" type="search" placeholder="Hľadať súbor v repozitári…">
+            </div>
+          </div>
+
+          <div class="mobile-segmented" id="github-mobile-tabs" role="tablist" aria-label="Prepínač GitHub štúdia">
+            <button class="seg-btn active" type="button" data-github-tab="files" role="tab" aria-selected="true">Súbory</button>
+            <button class="seg-btn" type="button" data-github-tab="editor" role="tab" aria-selected="false">Editor &amp; Diff</button>
+            <button class="seg-btn" type="button" data-github-tab="activity" role="tab" aria-selected="false">Commity &amp; CI</button>
+          </div>
+
+          <div class="studio-split github-split" data-mobile-pane="files" id="github-studio-split">
+            <div class="studio-pane github-files-pane">
+              <div class="section-heading">
+                <h2>Súbory repozitára</h2>
+                <span class="muted-meta tabular-nums" id="github-tree-count">0 súborov</span>
+              </div>
+              <div id="github-file-tree" class="github-tree-list"></div>
+            </div>
+
+            <div class="studio-pane github-editor-pane">
+              <div class="inspector-header">
+                <div>
+                  <h2 id="github-editor-title">Editor súboru</h2>
+                  <span class="muted-meta" id="github-editor-meta">Vyber súbor zo stromu</span>
+                </div>
+                <div class="inspector-actions">
+                  <button class="secondary-button compact-btn" id="github-ask-ares-btn" type="button" hidden>ARES úprava</button>
+                  <button class="secondary-button compact-btn" id="github-run-sandbox-btn" type="button" hidden>Spustiť hru</button>
+                  <button class="secondary-button compact-btn" id="github-reset-editor" type="button" hidden>Pôvodný</button>
+                </div>
+              </div>
+              <textarea id="github-file-textarea" class="code-editor-textarea" rows="13" spellcheck="false" disabled placeholder="Tu sa zobrazí obsah vybraného súboru z GitHubu…"></textarea>
+              <div id="github-diff-preview" class="diff-preview-box" hidden></div>
+              <form id="github-commit-form" class="commit-form" hidden>
+                <div class="commit-fields">
+                  <input id="github-commit-message" type="text" maxlength="180" required placeholder="Správa commitu, napr. Oprava kolízie hráča">
+                  <input id="github-new-branch" type="text" maxlength="80" placeholder="Nová vetva (prázdne = aktuálna)">
+                </div>
+                <label class="checkbox-row" for="github-create-pr">
+                  <input id="github-create-pr" type="checkbox">
+                  <span>Po commite do novej vetvy rovno otvoriť Pull Request</span>
+                </label>
+                <button class="primary-button" id="github-commit-btn" type="submit">Commitnúť zmenu na GitHub</button>
+              </form>
+            </div>
+          </div>
+
+          <section class="surface-block github-activity-panel" id="github-activity-panel">
+            <div class="section-heading">
+              <div>
+                <h2>Posledné commity a GitHub Actions</h2>
+                <span class="muted-meta">Stav automatických kontrol a história zmien</span>
+              </div>
+              <button class="secondary-button compact-btn" id="github-refresh-activity" type="button">Obnoviť</button>
+            </div>
+            <div class="activity-grid">
+              <div>
+                <h3 class="sub-heading">GitHub Actions (CI)</h3>
+                <div id="github-runs-list" class="revision-list"></div>
+              </div>
+              <div>
+                <h3 class="sub-heading">Posledné commity</h3>
+                <div id="github-commits-list" class="revision-list"></div>
+              </div>
+            </div>
+          </section>
+        </section>
+      </section>
+
+      <!-- GAME SANDBOX VIEW -->
+      <section class="view" id="view-sandbox">
+        <div class="page-intro compact-intro">
+          <h1>Náhľad hry (Sandbox)</h1>
+          <p>Okamžite spusti a otestuj 2D/HTML5 hru na mobile. Chyby z konzoly pošleš jedným ťuknutím priamo ARESu na opravu.</p>
+        </div>
+
+        <div class="sandbox-toolbar">
+          <select id="sandbox-template-select" aria-label="Vyber šablónu alebo zdroj hry">
+            <option value="space-dodge">Šablóna: Vesmírny vyhýbač (2D Canvas)</option>
+            <option value="tap-jumper">Šablóna: Skákačka (Delta-Time Fyzika)</option>
+            <option value="custom">Aktuálne načítaný kód z editora / chatu</option>
+          </select>
+          <div class="sandbox-actions">
+            <button class="primary-button compact-btn" id="sandbox-run-btn" type="button">Spustiť</button>
+            <button class="secondary-button compact-btn" id="sandbox-toggle-code-btn" type="button">Kód</button>
+          </div>
+        </div>
+
+        <div class="sandbox-layout">
+          <div class="sandbox-stage-card">
+            <iframe id="sandbox-frame" class="sandbox-frame" sandbox="allow-scripts" title="Živý herný náhľad"></iframe>
+          </div>
+          <div class="sandbox-code-card" id="sandbox-code-card" hidden>
+            <div class="section-heading">
+              <h2>Zdrojový kód hry</h2>
+              <button class="secondary-button compact-btn" id="sandbox-ask-ares" type="button">Vylepšiť s ARES</button>
+            </div>
+            <textarea id="sandbox-code-input" class="code-editor-textarea" rows="12" spellcheck="false" aria-label="Kód hry pre sandbox"></textarea>
+          </div>
+        </div>
+
+        <section class="surface-block sandbox-console-card">
+          <div class="section-heading">
+            <div>
+              <h2>Konzola a zachytené chyby</h2>
+              <span class="muted-meta" id="sandbox-console-status">Pripravené na spustenie</span>
+            </div>
+            <div class="sandbox-actions">
+              <button class="secondary-button compact-btn" id="sandbox-fix-error-btn" type="button" hidden>Opraviť chybu s ARES</button>
+              <button class="secondary-button compact-btn" id="sandbox-learn-error-btn" type="button" hidden>Zapísať chybu do pravidiel Gemmy</button>
+              <button class="text-button" id="sandbox-clear-console" type="button">Vyčistiť</button>
+            </div>
+          </div>
+          <div id="sandbox-console-logs" class="sandbox-logs">
+            <div class="muted-meta">Tu sa zobrazia výstupy `console.log` a prípadné JS chyby z hry.</div>
+          </div>
+        </section>
+      </section>
+
+      <!-- PROJECTS VIEW -->
       <section class="view" id="view-projects">
-        <div class="page-intro"><div class="eyebrow">TVOJE HRY</div><h1>Projekty</h1><p>Každá hra má vlastný priestor, poznámky a neskôr aj vývojový plán.</p></div>
-        <div class="toolbar"><div class="search-wrap"><span>⌕</span><input id="project-search" type="search" placeholder="Hľadať projekt…" aria-label="Hľadať projekt"></div><button class="primary-button" data-action="new-project">＋ Nový projekt</button></div>
+        <div class="page-intro compact-intro">
+          <h1>Projekty</h1>
+          <p>Každá hra má vlastný lokálny priestor. Aktívny projekt uprednostní súvisiace spomienky a znalosti v chate.</p>
+        </div>
+        <div class="toolbar">
+          <div class="search-wrap">
+            <input id="project-search" type="search" placeholder="Hľadať projekt…" aria-label="Hľadať projekt">
+          </div>
+          <button class="primary-button" type="button" data-action="new-project">Nový projekt</button>
+        </div>
         <div id="all-projects" class="project-grid"></div>
       </section>
 
+      <!-- NOTES VIEW -->
       <section class="view" id="view-notes">
-        <div class="page-intro"><div class="eyebrow">MYŠLIENKY A KONCEPTY</div><h1>Poznámky</h1><p>Ukladaj si nápady aj vtedy, keď si offline.</p></div>
-        <div class="toolbar"><div class="search-wrap"><span>⌕</span><input id="note-search" type="search" placeholder="Hľadať v poznámkach…" aria-label="Hľadať poznámku"></div><button class="primary-button" data-action="new-note">＋ Nová poznámka</button></div>
+        <div class="page-intro compact-intro">
+          <h1>Poznámky</h1>
+          <p>Ukladaj si nápady, mechaniky a návrhy aj vtedy, keď si offline.</p>
+        </div>
+        <div class="toolbar">
+          <div class="search-wrap">
+            <input id="note-search" type="search" placeholder="Hľadať v poznámkach…" aria-label="Hľadať poznámku">
+          </div>
+          <button class="primary-button" type="button" data-action="new-note">Nová poznámka</button>
+        </div>
         <div id="notes-list" class="notes-grid"></div>
       </section>
 
+      <!-- MEMORIES & CONTINUOUS LEARNING VIEW -->
       <section class="view" id="view-memories">
-        <div class="page-intro"><div class="eyebrow">PAMÄŤ, KTORÁ ZOSTÁVA V ZARIADENÍ</div><h1>Dlhodobá pamäť</h1><p>ARES používa iba informácie, ktoré tu uložíš alebo mu výslovne prikážeš zapamätať si. Môžeš ich kedykoľvek upraviť alebo odstrániť.</p></div>
-        <div class="toolbar"><div class="memory-explainer">V chate môžeš napísať <strong>„Zapamätaj si, že…“</strong> a ARES uloží tvoju informáciu bez ďalšieho generovania modelom.</div><button class="primary-button" data-action="new-memory">＋ Nová spomienka</button></div>
+        <div class="page-intro compact-intro">
+          <h1>Pamäť a učenie</h1>
+          <p>Dlhodobá pamäť, príručka správania Gemmy, schválené skúsenosti a priebežné učenie z internetu v tomto zariadení.</p>
+        </div>
+
+        <section class="surface-block" id="gemma-self-learning-panel">
+          <div class="section-heading">
+            <div>
+              <h2>Príručka a tréning Gemmy (bez zmeny ARESu)</h2>
+              <span class="muted-meta">Aktívne pravidlá sa priamo vkladajú do každého kroku Gemmy. Na reálne pretrénovanie váh (LoRA) exportuj dataset nižšie.</span>
+            </div>
+            <div class="sandbox-actions">
+              <button class="primary-button compact-btn" type="button" data-action="new-gemma-rule">Nové pravidlo</button>
+              <button class="secondary-button compact-btn" id="export-gemma-jsonl-btn" type="button">Export dataset (.jsonl)</button>
+              <button class="secondary-button compact-btn" id="export-gemma-lora-btn" type="button">LoRA Colab (.py)</button>
+            </div>
+          </div>
+          <div id="gemma-rules-list" class="notes-grid"></div>
+        </section>
+
+        <section class="surface-block web-learning-panel">
+          <div class="section-heading">
+            <div>
+              <h2>Učenie z internetu</h2>
+              <span class="muted-meta">Vyhľadaj tému alebo načítaj dokumentáciu — Gemma ju vie aj stručne zhrnúť pre rýchle vyhľadávanie</span>
+            </div>
+          </div>
+          <div class="web-learning-forms">
+            <form id="web-search-form" class="inline-form">
+              <input id="web-search-input" type="search" maxlength="140" placeholder="Vyhľadať na webe (napr. WebGPU Canvas game loop)…" required>
+              <button class="secondary-button" type="submit">Hľadať na webe</button>
+            </form>
+            <form id="web-fetch-form" class="inline-form">
+              <input id="web-url-input" type="url" maxlength="500" placeholder="https://… (priama URL článku alebo dokumentácie)" required>
+              <button class="primary-button" type="submit">Načítať a naučiť</button>
+            </form>
+            <div class="field-group">
+              <label for="knowledge-project-tag">Priradiť k projektu (voliteľné)</label>
+              <select id="knowledge-project-tag">
+                <option value="">Všeobecná znalosť (pre všetky hry)</option>
+              </select>
+            </div>
+          </div>
+          <div id="web-search-results" class="web-results-list" hidden></div>
+          <div id="web-preview-box" class="web-preview-box" hidden></div>
+        </section>
+
+        <div class="section-heading learning-section-heading">
+          <div><h2>Naučené znalosti z internetu</h2></div>
+        </div>
+        <div id="knowledge-list" class="notes-grid"></div>
+
+        <div class="section-heading learning-section-heading">
+          <div><h2>Dlhodobá pamäť</h2></div>
+          <button class="primary-button" type="button" data-action="new-memory">Nová spomienka</button>
+        </div>
+        <p class="learning-intro">V chate môžeš napísať <strong>„Zapamätaj si, že…“</strong> a ARES uloží tvoju informáciu lokálne.</p>
         <div id="memories-list" class="notes-grid"></div>
-        <div class="section-heading learning-section-heading"><div><span class="eyebrow">UČENIE Z PRAXE</span><h2>Overené skúsenosti</h2></div></div>
-        <p class="learning-intro">Gemma sa učí z odpovedí, ktoré výslovne schváliš. Uložené príklady zostávajú v tomto zariadení a môžeš ich kedykoľvek odstrániť.</p>
+
+        <div class="section-heading learning-section-heading">
+          <div><h2>Overené skúsenosti a opravy</h2></div>
+        </div>
+        <p class="learning-intro">Gemma sa učí z odpovedí, ktoré schváliš alebo opravíš priamo v chate. Opravené postupy majú prednosť.</p>
         <div id="experiences-list" class="notes-grid"></div>
       </section>
 
-      <section class="view" id="view-code">
-        <div class="page-intro"><div class="eyebrow">BEZPEČNÁ ÚPRAVA VLASTNÉHO KÓDU</div><h1>Kód ARES</h1><p>Gemma môže čítať vybrané moduly ARES a pripravovať malé opravy. Každý návrh musíš skontrolovať a schváliť.</p></div>
-        <div class="callout warning code-safety-note"><strong>Čo schválenie znamená</strong><p>Zmena sa uloží iba do lokálnej pracovnej kópie v tomto zariadení. Aktuálne spustený ARES sa nezmení, kód sa automaticky nespúšťa a GitHub Pages sa nepublikuje. Upravený súbor si môžeš stiahnuť.</p></div>
-        <div class="section-heading"><div><span class="eyebrow">POVOLENÉ MODULY</span><h2>Zdrojové súbory</h2></div></div>
-        <div id="code-source-files" class="code-file-list"></div>
-        <div class="section-heading code-proposals-heading"><div><span class="eyebrow">KONTROLA ZMIEN</span><h2>Návrhy Gemmy</h2></div></div>
-        <div id="code-proposals" class="code-proposal-list"></div>
-      </section>
-
+      <!-- AI MODEL VIEW -->
       <section class="view" id="view-ai">
-        <div class="page-intro"><div class="eyebrow">LOKÁLNE SPRACOVANIE</div><h1>AI model</h1><p>Tu môžeš model stiahnuť, spustiť a skontrolovať jeho stav. Po uložení ho ARES pri ďalšom otvorení automaticky načíta.</p></div>
-        <div class="ai-status-panel"><div class="ai-emblem">✳</div><div class="ai-status-copy"><span class="pill pending" id="ai-state-pill">MODEL NIE JE NAČÍTANÝ</span><h2 id="ai-state-title">Pripravený na prvé spustenie</h2><p id="ai-state-detail">Vyber si lokálny model. Súbory sa stiahnu až po tvojom potvrdení a zostanú v zariadení.</p></div></div>
-        <div class="ai-model-picker"><label for="ai-model-select">LOKÁLNY AI MODEL</label><select id="ai-model-select"><option value="gemma-4-e2b-web">Gemma 4 E2B — HLAVNÝ ASISTENT ARES</option><option value="qwen-1.5b">Qwen2.5 · 1.5B · Q4 — záložný model</option></select><small id="ai-model-description">Gemma 4 E2B je hlavný lokálny asistent. Qwen zostáva ako záložná alternatíva.</small></div><div class="ai-model-actions"><div><strong id="ai-model-title">Gemma 4 E2B · hlavný asistent</strong><small id="ai-model-size">LiteRT-LM WebGPU · lokálny model</small></div><button class="primary-button" id="load-ai-model">Spustiť vybraný model</button></div>
-        <div class="ai-progress" id="ai-progress-wrap" hidden><div class="ai-progress-track"><span id="ai-progress-bar"></span></div><small id="ai-progress-text">Pripravujem…</small></div>
-        <div class="callout warning"><strong>Hlavný asistent ARES</strong><p id="ai-model-warning">Gemma 4 E2B sa spúšťa lokálne cez LiteRT-LM a WebGPU. Qwen zostáva záložným modelom.</p></div>
-         <div class="ai-performance"><div><span class="eyebrow">VÝKON GEMMA</span><strong id="ai-performance-summary">Čaká sa na prvú odpoveď</strong></div><small id="ai-performance-detail">ARES bude merať čas do prvého tokenu a celkový čas generovania. Teplotu a spotrebu prehliadač nevie spoľahlivo odčítať.</small></div>
+        <div class="page-intro compact-intro">
+          <h1>AI model a výkon</h1>
+          <p>Stiahni, spusti a dolaď výkon lokálneho AI modelu pre POCO X7 Pro a mobilné prehliadače.</p>
+        </div>
+        <div class="ai-status-panel">
+          <div class="ai-status-copy">
+            <span class="state-label" id="ai-state-pill">MODEL NIE JE NAČÍTANÝ</span>
+            <h2 id="ai-state-title">Pripravený na prvé spustenie</h2>
+            <p id="ai-state-detail">Vyber si lokálny model. Súbory sa stiahnu až po tvojom potvrdení a zostanú v zariadení.</p>
+          </div>
+        </div>
+        <div class="ai-model-picker">
+          <label for="ai-model-select">Lokálny AI mozog (2026)</label>
+          <select id="ai-model-select">
+            <option value="gemma-4-e2b-web">Gemma 4 E2B — Rýchly mobil 2026 (2,01 GB)</option>
+            <option value="gemma-4-e4b-web">Gemma 4 E4B — 2026 Pro / kód a hry (2,97 GB)</option>
+            <option value="qwen-1.5b">Qwen2.5 · 1.5B · Q4 — záložný model</option>
+          </select>
+          <small id="ai-model-description">Gemma 4 beží v izolovanom WebGPU Workeri s INT8 KV cache a podporou obrázkov bez zasekávania UI.</small>
+        </div>
+        <div class="ai-model-picker">
+          <label for="ai-profile-select">Rýchlosť vs. hĺbka myslenia</label>
+          <select id="ai-profile-select">
+            <option value="eco">Turbo · okamžité písanie (0 myšlienok, 256 tok.)</option>
+            <option value="balanced">Vyvážený · 2026 (krátke uvažovanie, 512 tok.)</option>
+            <option value="deep">Hlboký reasoning · hry a kód (240 myšlienok, 960 tok.)</option>
+          </select>
+          <small class="muted-meta">Profil Turbo vypína skryté premýšľanie pre okamžité odpovede na mobile. Vyvážený a Hlboký zapínajú riadené uvažovanie.</small>
+        </div>
+        <div class="ai-model-actions">
+          <div>
+            <strong id="ai-model-title">Gemma 4 E2B · hlavný asistent</strong>
+            <small id="ai-model-size">LiteRT-LM WebGPU · lokálny model</small>
+          </div>
+          <button class="primary-button" id="load-ai-model" type="button">Spustiť vybraný model</button>
+        </div>
+        <div class="ai-progress" id="ai-progress-wrap" hidden>
+          <div class="ai-progress-track"><span id="ai-progress-bar"></span></div>
+          <small id="ai-progress-text">Pripravujem…</small>
+        </div>
+        <div class="ai-performance">
+          <div class="section-heading">
+            <div>
+              <span class="muted-meta">Výkon a benchmark zariadenia</span>
+              <strong id="ai-performance-summary" class="tabular-nums">Čaká sa na prvú odpoveď</strong>
+            </div>
+            <button class="secondary-button compact-btn" id="run-ai-benchmark" type="button">Spustiť benchmark</button>
+          </div>
+          <small id="ai-performance-detail">ARES bude merať čas do prvého tokenu, rýchlosť generovania a celkový čas.</small>
+        </div>
+        <div class="callout warning">
+          <strong>Hlavný asistent ARES</strong>
+          <p id="ai-model-warning">Gemma 4 E2B sa spúšťa lokálne cez LiteRT-LM a WebGPU. Qwen zostáva záložným modelom.</p>
+        </div>
       </section>
 
+      <!-- SETTINGS VIEW -->
       <section class="view" id="view-settings">
-        <div class="page-intro"><div class="eyebrow">LOKÁLNE ZARIADENIE</div><h1>Nastavenia</h1><p>Stav aplikácie, úložisko a informácie o zariadení.</p></div>
-        <div class="settings-grid">
-          <article class="settings-card"><span class="settings-icon">▣</span><h3>Offline režim</h3><p>Aplikačné súbory sa po prvej návšteve ukladajú do vyrovnávacej pamäte pre ďalšie otvorenie bez internetu.</p><div class="setting-value" id="offline-state">Kontrola…</div></article>
-          <article class="settings-card"><span class="settings-icon">▤</span><h3>Lokálne dáta</h3><p>Projekty, poznámky, spomienky a história rozhovoru sú uložené lokálne v IndexedDB.</p><div class="setting-value" id="storage-state">Načítavam…</div><small class="setting-subvalue" id="storage-persistence-state">Kontrolujem ochranu úložiska…</small></article>
-          <article class="settings-card"><span class="settings-icon">◈</span><h3>Inštalácia</h3><p>ARES môžeš pridať na domovskú obrazovku cez menu prehliadača.</p><div class="setting-value" id="install-state">PWA kontrola…</div></article>
+        <div class="page-intro compact-intro">
+          <h1>Nastavenia a záloha</h1>
+          <p>Stav offline režimu, ochrana úložiska, diagnostika zariadenia a export dát.</p>
         </div>
-        <div class="callout warning"><strong>Dôležité o súkromí</strong><p>Lokálne dáta sú uložené v tomto prehliadači. Vymazanie dát webu alebo odinštalovanie aplikácie ich môže odstrániť. Zálohovanie a export doplníme pred ukladaním dôležitých vývojových projektov.</p></div>
+        <div class="settings-grid">
+          <article class="settings-card">
+            <h3>Offline režim</h3>
+            <p>Aplikačné súbory sa po prvej návšteve ukladajú do vyrovnávacej pamäte pre prácu bez internetu.</p>
+            <div class="setting-value" id="offline-state">Kontrola…</div>
+          </article>
+          <article class="settings-card">
+            <h3>Lokálne dáta</h3>
+            <p>Projekty, poznámky, spomienky, znalosti z internetu a história rozhovoru sú uložené v IndexedDB.</p>
+            <div class="setting-value tabular-nums" id="storage-state">Načítavam…</div>
+            <small class="setting-subvalue" id="storage-persistence-state">Kontrolujem ochranu úložiska…</small>
+          </article>
+          <article class="settings-card">
+            <h3>Záloha a prenos</h3>
+            <p>Exportuj všetky projekty, spomienky, naučené znalosti a návrhy kódu do súboru JSON alebo ich obnov.</p>
+            <div class="backup-actions">
+              <button class="secondary-button" id="export-backup-btn" type="button">Exportovať zálohu</button>
+              <label class="secondary-button file-label" for="import-backup-input">Obnoviť zálohu</label>
+              <input id="import-backup-input" type="file" accept="application/json,.json" hidden>
+            </div>
+            <div class="setting-value" id="install-state">PWA kontrola…</div>
+          </article>
+        </div>
+
+        <section class="surface-block diagnostics-block">
+          <div class="section-heading">
+            <div>
+              <h2>Diagnostika zariadenia</h2>
+              <span class="muted-meta">Overenie WebGPU, WebAssembly, IndexedDB a kvóty úložiska</span>
+            </div>
+            <button class="secondary-button" id="run-diagnostics" type="button">Spustiť test zariadenia</button>
+          </div>
+          <div id="capability-list" class="capability-list"></div>
+        </section>
       </section>
     </main>
+
+    <!-- Mobile Thumb-Zone Bottom Navigation -->
+    <nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="Mobilná navigácia">
+      <button class="bottom-nav-item active" type="button" data-view="chat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg>
+        <span>Chat</span>
+      </button>
+      <button class="bottom-nav-item" type="button" data-view="code">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        <span>Kód</span>
+      </button>
+      <button class="bottom-nav-item" type="button" data-view="github">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg>
+        <span>GitHub</span>
+      </button>
+      <button class="bottom-nav-item" type="button" data-view="sandbox">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        <span>Hra</span>
+      </button>
+      <button class="bottom-nav-item" id="mobile-more-btn" type="button" aria-label="Viac nástrojov">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span>Viac</span>
+      </button>
+    </nav>
   </div>
+
+  <!-- Mobile Bottom Sheet Drawer -->
+  <div class="mobile-sheet-backdrop" id="mobile-sheet-backdrop" hidden></div>
+  <section class="mobile-sheet" id="mobile-sheet" hidden aria-label="Ďalšie nástroje ARES">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-header">
+      <strong>Pracovný priestor ARES</strong>
+      <button class="icon-button compact-icon-btn" id="mobile-sheet-close" type="button" aria-label="Zavrieť">×</button>
+    </div>
+    <div class="sheet-project-box">
+      <label for="active-project-select">Aktívny herný projekt (kontext pre AI)</label>
+      <select id="active-project-select">
+        <option value="">Všetky projekty</option>
+      </select>
+    </div>
+    <div class="sheet-grid">
+      <button class="sheet-tile" type="button" data-view="memories">
+        <strong>Pamäť a učenie</strong>
+        <span>Web znalosti a opravy</span>
+      </button>
+      <button class="sheet-tile" type="button" data-view="projects">
+        <strong>Projekty</strong>
+        <span>Tvoje hry a plány</span>
+      </button>
+      <button class="sheet-tile" type="button" data-view="notes">
+        <strong>Poznámky</strong>
+        <span>Offline nápady</span>
+      </button>
+      <button class="sheet-tile" type="button" data-view="ai">
+        <strong>AI model</strong>
+        <span>Výkon a benchmark</span>
+      </button>
+      <button class="sheet-tile sheet-tile-wide" type="button" data-view="settings">
+        <strong>Nastavenia a záloha</strong>
+        <span>Export JSON, WebGPU diagnostika a stav úložiska</span>
+      </button>
+    </div>
+  </section>
 
   <dialog id="editor-dialog" class="editor-dialog">
     <form method="dialog" class="dialog-close-row"><button class="icon-button" aria-label="Zavrieť">×</button></form>
-    <div class="eyebrow" id="dialog-eyebrow">NOVÝ ZÁZNAM</div><h2 id="dialog-title">Vytvoriť projekt</h2>
+    <div class="muted-meta" id="dialog-eyebrow">Nový záznam</div>
+    <h2 id="dialog-title">Vytvoriť projekt</h2>
     <form id="editor-form" class="editor-form">
-      <label for="entry-title">Názov</label><input id="entry-title" name="title" maxlength="80" required placeholder="Názov projektu alebo poznámky">
-      <label for="entry-description" id="description-label">Krátky popis</label><textarea id="entry-description" name="description" rows="5" maxlength="5000" placeholder="O čom bude tvoja hra?"></textarea>
-      <div class="dialog-actions"><button type="button" class="secondary-button" id="cancel-editor">Zrušiť</button><button type="submit" class="primary-button">Uložiť lokálne</button></div>
+      <label for="entry-title">Názov</label>
+      <input id="entry-title" name="title" maxlength="80" required placeholder="Názov projektu alebo poznámky">
+      <label for="entry-description" id="description-label">Krátky popis</label>
+      <textarea id="entry-description" name="description" rows="5" maxlength="5000" placeholder="O čom bude tvoja hra?"></textarea>
+      <div class="dialog-actions">
+        <button type="button" class="secondary-button" id="cancel-editor">Zrušiť</button>
+        <button type="submit" class="primary-button">Uložiť lokálne</button>
+      </div>
     </form>
   </dialog>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script type="module" src="./src/app.js"></script>
 </body>
