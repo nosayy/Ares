@@ -59,8 +59,8 @@ assert.ok(!restoredGemmaHistory.some((message) => message.content === "Aktuálna
 const searchEvidence = summarizeGemmaToolEvidence("search_local_workspace", { results: [{ title: "Orion" }] }, 12.6);
 assert.deepEqual(searchEvidence, { name: "search_local_workspace", success: true, durationMs: 13, resultCount: 1, records: [{ type: "Lokálny záznam", title: "Orion" }] }, "Gemma tool audit may expose bounded source titles and types, but not private descriptions");
 assert.ok(!("description" in searchEvidence.records[0]), "Evidence summaries must never copy full private record descriptions into chat");
-const overviewEvidence = summarizeGemmaToolEvidence("get_local_workspace_overview", { projects: 2, notes: 3, memories: 1 }, 4);
-assert.deepEqual(overviewEvidence.counts, { projects: 2, notes: 3, memories: 1 }, "Workspace overview evidence must preserve only verified aggregate counts");
+const overviewEvidence = summarizeGemmaToolEvidence("get_local_workspace_overview", { projects: 2, notes: 3, memories: 1, experiences: 0 }, 4);
+assert.deepEqual(overviewEvidence.counts, { projects: 2, notes: 3, memories: 1, experiences: 0 }, "Workspace overview evidence must preserve only verified aggregate counts");
 
 assert.equal(classifyAgentTask("Oprav chybu, aplikácia padá pri načítaní").type, "debugging", "Agent router must classify debugging requests");
 assert.equal(classifyAgentTask("Napíš JavaScript funkciu na uloženie projektu").type, "coding", "Agent router must classify implementation requests");
