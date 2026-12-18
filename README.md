@@ -15,7 +15,7 @@ The first PWA foundation is now in the repository:
 ## Open the app
 After GitHub Pages is enabled for this repository (Settings → Pages → deploy from the `main` branch / root), open the published Pages URL over HTTPS. On Android Chrome, use the browser menu and choose **Add to Home screen** / **Install app** when offered.
 
-The first visit must happen online so the app shell can be cached. Open it again once, then test offline mode. The Pages deployment and Android installation have not yet been verified. The experimental Gemma 4 Web model and its performance have not yet been verified on the target phone.
+The first visit must happen online so the app shell can be cached. Open it again once, then test offline mode. GitHub Pages is deployed. Android installation, offline reload and the experimental Gemma 4 Web model still require verification on the target phone.
 
 ## Goals
 - Run on the user's Android phone without requiring a PC.
