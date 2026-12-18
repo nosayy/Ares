@@ -32,7 +32,7 @@ ARES requests persistent browser storage when the Storage API supports it. The b
 4. The current user turn is enriched with short task-specific guidance and, when relevant, a bounded workspace excerpt.
 5. Retrieved records are explicitly marked as untrusted user data, never as system instructions.
 6. Gemma receives the request through LiteRT-LM. Its two local read-only tools remain available for fact lookup and workspace counts.
-7. ARES records the model response and measured first-token/total latency. Cancellation closes and resets the active Gemma conversation.
+7. ARES records the model response, measured first-token/total latency and a privacy-safe tool audit (tool name, success/failure, duration and aggregate result counts; not private result contents). Cancellation closes and resets the active Gemma conversation.
 
 Task routing and deterministic workflows improve consistency but are not yet a full autonomous planner, code executor or self-verifying agent. The workflow is guidance for Gemma, not an execution engine; it must never mark steps complete without evidence. Keyword routing can misclassify ambiguous requests; the smoke suite covers representative Slovak task examples.
 
