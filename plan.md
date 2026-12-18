@@ -28,7 +28,7 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 - [x] Add IndexedDB persistence for projects and notes.
 - [x] Add browser capability diagnostics for WebGPU, WebGL2, WASM, workers and storage.
 - [x] Remove external font dependency from the offline app shell.
-- [x] Add dependency-free Node smoke tests and Node 24 GitHub Actions validation workflow.
+- [x] Add dependency-free Node 24 smoke checker and GitHub Actions validation workflow.
 
 ## Next priorities
 1. **Verify M1:** inspect GitHub Actions result; open the Pages-hosted app on POCO X7 Pro; test project/note persistence, install flow and offline reload.
@@ -47,7 +47,8 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 
 ## Verification status
 - Repository files and commits: confirmed through GitHub.
-- Automated Node 24 checks: workflow added; result not yet confirmed.
+- Automated Node 24 syntax check: passed in GitHub Actions.
+- Initial smoke-test runner attempts failed; replaced with a direct Node smoke-check script. Latest run is pending; do not mark smoke checks passed yet.
 - Android install/offline behavior and local storage: not tested on POCO X7 Pro.
 - Local model performance: not tested; no model selected.
 
