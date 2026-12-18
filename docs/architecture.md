@@ -6,7 +6,7 @@ ARES is a free, Android-first, offline-first PWA built with HTML, CSS and native
 ## Runtime layers
 1. **Presentation** — `index.html` and `styles.css`; Slovak, mobile-first chat, projects, notes, memory, model and settings views.
 2. **Application orchestration** — `src/app.js`; navigation, local workspace workflows, explicit memory commands, chat persistence and model interaction.
-3. **Agent routing** — `src/agent-core.js`; deterministic task classification for general chat, workspace recall, debugging, coding, game design, visual design and planning. It adds concise per-turn guidance and preserves the user's original request.
+3. **Agent routing and workflows** — `src/agent-core.js`; deterministic task classification plus task-specific internal workflows for general chat, workspace recall, debugging, coding, game design, visual design and planning. Workflows define evidence, implementation and verification steps while preserving the original request.
 4. **Memory domain** — `src/memory.js`; deterministic Slovak command parsing, diacritic normalization and lightweight lexical relevance ranking, independently testable in Node.
 5. **Local persistence** — `src/storage.js`; IndexedDB schema version 3.
 6. **Inference adapters** — `src/local-ai.js`; Gemma 4 E2B is the default main assistant via LiteRT-LM 0.21.0/WebGPU; Qwen2.5 1.5B Q4 remains the WebLLM worker-based fallback.
@@ -34,7 +34,7 @@ ARES requests persistent browser storage when the Storage API supports it. The b
 6. Gemma receives the request through LiteRT-LM. Its two local read-only tools remain available for fact lookup and workspace counts.
 7. ARES records the model response and measured first-token/total latency. Cancellation closes and resets the active Gemma conversation.
 
-Task routing improves consistency but is not yet a full autonomous planner, code executor or self-verifying agent. Keyword routing can misclassify ambiguous requests; the smoke suite covers representative Slovak task examples.
+Task routing and deterministic workflows improve consistency but are not yet a full autonomous planner, code executor or self-verifying agent. The workflow is guidance for Gemma, not an execution engine; it must never mark steps complete without evidence. Keyword routing can misclassify ambiguous requests; the smoke suite covers representative Slovak task examples.
 
 ## Context retrieval
 ARES searches local memory, project and note titles/descriptions using Slovak diacritic normalization, simple word-prefix matching for common inflection changes and lightweight keyword scoring. Memory records receive a higher relevance weight. At most four short excerpts are added to the current user prompt; the full workspace and complete history are never sent on every turn.
