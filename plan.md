@@ -72,6 +72,7 @@ See [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/sec
 ## Latest fixes and device monitoring
 - [x] Fix chat navigation buttons with direct click handlers so the "Nastaviť AI" control reliably opens the AI model screen.
 - [x] Guard the removed dashboard's optional recent-projects container so its absence cannot abort app startup and prevent AI cache initialization.
+- [x] Guard the removed dashboard's optional sync-state element so the network status update cannot abort app startup.
 - [x] Add a compact top-right resource monitor with browser-reported ARES JavaScript heap, approximate device RAM bucket, logical CPU thread count, WebGPU adapter information and AI activity state.
 - [x] Clearly mark actual CPU/GPU utilization and full model RAM/VRAM usage as unavailable rather than displaying fabricated percentages; show the model GPU-memory figure only as an estimate.
 - [x] Cache the new resource-monitor module in the offline app shell and add regression checks.
