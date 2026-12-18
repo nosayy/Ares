@@ -321,7 +321,7 @@ async function sendAIMessage(event) {
     const generationHistory = [...aiHistory];
     if (workspaceContext) {
       const lastIndex = generationHistory.length - 1;
-      generationHistory[lastIndex] = { role: "user", content: prompt + "\\n\\n" + workspaceContext };
+      generationHistory[lastIndex] = { role: "user", content: prompt + "\n\n" + workspaceContext };
     }
     const host = $("#ai-messages");
     let latestPartial = "";
