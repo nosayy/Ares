@@ -1,6 +1,6 @@
 import { listRecords, saveRecord, deleteRecord, getWorkspaceCounts, loadAIConversation, saveAIConversation, clearAIConversation, requestPersistentStorage } from "./storage.js";
 import { inspectDeviceCapabilities } from "./device-capabilities.js";
-import { loadLocalModel, generateLocalReply, getLocalModelStatus, checkLocalModelCache, LOCAL_MODELS, getSelectedModelKey, setSelectedModel, resetLocalConversation, setGemmaTools, getLastGenerationStats, GEMMA_RUNTIME_INFO } from "./local-ai.js";
+import { loadLocalModel, generateLocalReply, getLocalModelStatus, checkLocalModelCache, LOCAL_MODELS, getSelectedModelKey, setSelectedModel, resetLocalConversation, setGemmaTools, getLastGenerationStats, GEMMA_RUNTIME_INFO, cancelLocalGeneration } from "./local-ai.js";
 import { initResourceMonitor, updateResourceAIState } from "./resource-monitor.js";
 import { extractExplicitMemory, rankRelevantRecords } from "./memory.js";
 import { createGemmaTools } from "./gemma-tools.js";
@@ -18,6 +18,7 @@ let aiHistory = [{ role: "system", content: AI_SYSTEM_PROMPT }];
 let projectSearchTimer = null;
 let noteSearchTimer = null;
 let aiBusy = false;
+let aiCanCancel = false;
 let aiCacheStatus = { checking: false, cached: null, error: null, modelId: null };
 let aiCacheCheckPromise = null;
 let selectedModelKey = getSelectedModelKey();
@@ -287,6 +288,11 @@ function refreshAIState() {
   $("#load-ai-model").textContent = ready ? "Model je načítaný" : aiBusy ? "Načítavam…" : aiCacheStatus.checking ? "Overujem model…" : aiCacheStatus.cached ? "Spustiť uložený model" : "Stiahnuť a spustiť AI";
   $("#ai-prompt").disabled = !ready || aiBusy;
   $("#ai-send").disabled = !ready || aiBusy;
+  const stopButton = $("#ai-stop");
+  if (stopButton) {
+    stopButton.hidden = !aiCanCancel || selectedModelKey !== "gemma-4-e2b-web";
+    stopButton.disabled = !aiCanCancel;
+  }
   const clearChatButton = $("#ai-clear-chat");
   if (clearChatButton) clearChatButton.disabled = aiBusy;
   const gate = $("#chat-model-gate");
@@ -341,6 +347,7 @@ async function startLocalAI() {
     showToast("AI sa nepodarilo spustiť. Podrobnosti sú zobrazené pod indikátorom sťahovania.");
     console.error("ARES local AI initialization failed:", error);
   } finally {
+    aiCanCancel = false;
     aiBusy = false;
     refreshAIState();
   }
@@ -393,6 +400,8 @@ async function sendAIMessage(event) {
       responseNode.textContent = latestPartial;
       if (keepAtBottom) host.scrollTop = host.scrollHeight;
     };
+    aiCanCancel = selectedModelKey === "gemma-4-e2b-web";
+    refreshAIState();
     const answer = await generateLocalReply(generationHistory, (partial) => {
       latestPartial = partial;
       if (!paintQueued) {
@@ -410,7 +419,7 @@ async function sendAIMessage(event) {
     if (!answer) responseNode.textContent = "Model dokončil požiadavku, ale neposlal text. Skús krátku otázku: Ahoj.";
     await persistAIConversation();
   } catch (error) {
-    responseNode.textContent = `Generovanie zlyhalo: ${error?.message || String(error)}`;
+    responseNode.textContent = error?.name === "AbortError" ? "Generovanie bolo zastavené." : `Generovanie zlyhalo: ${error?.message || String(error)}`;
     aiHistory.pop();
     await persistAIConversation();
   } finally {
@@ -498,6 +507,11 @@ $("#load-ai-model").addEventListener("click", () => {
   });
 });
 $("#ai-chat-form").addEventListener("submit", sendAIMessage);
+$("#ai-stop").addEventListener("click", () => {
+  if (!aiCanCancel || !cancelLocalGeneration()) return;
+  $("#ai-stop").disabled = true;
+  showToast("Zastavujem generovanie Gemma…");
+});
 $("#ai-clear-chat").addEventListener("click", clearConversationFromUI);
 $("#project-search").addEventListener("input", () => {
   clearTimeout(projectSearchTimer);
