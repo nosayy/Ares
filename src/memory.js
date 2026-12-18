@@ -1,0 +1,46 @@
+const STOP_WORDS = new Set([
+  "ako", "ale", "aby", "som", "si", "sa", "sme", "ste", "pre", "pri",
+  "pod", "nad", "bez", "toto", "tento", "tato", "tam", "kde", "co",
+  "to", "je", "su", "mam", "mas", "moj", "moja", "moje", "the", "and",
+  "for", "with"
+]);
+
+export function normalizeSearchText(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("sk");
+}
+
+export function extractExplicitMemory(prompt) {
+  const match = String(prompt || "").match(
+    /^\s*(?:prosím[,:]?\s+)?(?:zapamätaj si|ulož do pamäte)\s*(?:[:,]\s*|\s+)?(?:že\s+)?([\s\S]+?)\s*$/i
+  );
+  const memory = match?.[1]?.trim();
+  return memory && memory.length >= 4 ? memory.slice(0, 5000) : null;
+}
+
+export function rankRelevantRecords(prompt, collections = {}, limit = 4) {
+  const terms = [...new Set(normalizeSearchText(prompt).match(/[\p{L}\p{N}]{3,}/gu) || [])]
+    .filter((term) => !STOP_WORDS.has(term));
+  if (!terms.length) return [];
+
+  const candidates = [
+    ...(collections.memories || []).map((record) => ({ record, kind: "Dlhodobá pamäť", weight: 2 })),
+    ...(collections.projects || []).map((record) => ({ record, kind: "Projekt", weight: 1 })),
+    ...(collections.notes || []).map((record) => ({ record, kind: "Poznámka", weight: 1 }))
+  ];
+
+  const ranked = candidates.map((candidate) => {
+    const title = normalizeSearchText(candidate.record.title);
+    const description = normalizeSearchText(candidate.record.description);
+    const score = terms.reduce((total, term) =>
+      total + (title.includes(term) ? 5 : 0) + (description.includes(term) ? 2 : 0), 0
+    ) * candidate.weight;
+    return { ...candidate, score };
+  }).filter((candidate) => candidate.score > 0)
+    .sort((a, b) => b.score - a.score || (b.record.updatedAt || 0) - (a.record.updatedAt || 0));
+
+  const safeLimit = Math.max(1, Math.min(8, Number.isInteger(limit) ? limit : 4));
+  return ranked.slice(0, safeLimit);
+}
