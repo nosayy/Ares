@@ -60,6 +60,7 @@ assert.ok(resourceMonitor.includes("% vyťaženia skryté"), "Resource monitor m
 assert.ok(htmlSource.includes('id="resource-monitor-toggle"'), "Chat top bar must expose the compact resource monitor");
 
 const storage = readFileSync(path.resolve(root, "src/storage.js"), "utf8");
+const memory = readFileSync(path.resolve(root, "src/memory.js"), "utf8");
 const localAI = readFileSync(path.resolve(root, "src/local-ai.js"), "utf8");
 const appSource = readFileSync(path.resolve(root, "src/app.js"), "utf8");
 assert.ok(storage.includes("DB_VERSION = 3") && storage.includes("ai-conversations") && storage.includes("memories"), "IndexedDB must migrate safely to persistent conversation and memory stores");
@@ -67,7 +68,8 @@ assert.ok(storage.includes("loadAIConversation") && storage.includes("saveAIConv
 assert.ok(storage.includes("requestPersistentStorage"), "ARES should request persistent browser storage when supported");
 assert.ok(appSource.includes("restoreAIConversation()") && appSource.includes("persistAIConversation()"), "Chat history must survive app restarts using local IndexedDB");
 assert.ok(appSource.includes("findRelevantWorkspaceContext(prompt)") && appSource.includes('listRecords("memories")'), "The assistant must retrieve relevant local memories, projects and notes for context");
-assert.ok(appSource.includes("function extractExplicitMemory(prompt)"), "The user must be able to explicitly save a memory without model hallucination");
+assert.ok(memory.includes("export function extractExplicitMemory(prompt)"), "The user must be able to explicitly save a memory without model hallucination");
+assert.ok(memory.includes("export function rankRelevantRecords"), "Memory retrieval must use a separate testable ranking module");
 assert.ok(appSource.includes("Zapamätal som si to a uložil informáciu lokálne"), "Explicit memory save must confirm the exact stored content");
 assert.ok(appSource.includes('action === "edit-memory"') && appSource.includes('action === "delete-memory"'), "Users must be able to edit and delete individual memories");
 assert.ok(appSource.includes("requestPersistentStorage()"), "Settings must expose the browser's persistent-storage status");
