@@ -1,6 +1,7 @@
 import { listRecords, saveRecord, getWorkspaceCounts } from "./storage.js";
 import { inspectDeviceCapabilities } from "./device-capabilities.js";
 import { loadLocalModel, generateLocalReply, getLocalModelStatus, checkLocalModelCache } from "./local-ai.js";
+import { initResourceMonitor, updateResourceAIState } from "./resource-monitor.js";
 
 const $ = (selector) => document.querySelector(selector);
 const views = ["chat", "projects", "notes", "ai", "settings"];
@@ -150,6 +151,7 @@ function appendAIMessage(role, text) {
 
 function refreshAIState() {
   const ready = getLocalModelStatus().ready;
+  updateResourceAIState({ ready, loading: aiBusy && !ready, generating: aiBusy && ready });
   $("#ai-state-pill").textContent = ready ? "MODEL PRIPRAVENÝ" : aiCacheStatus.checking ? "KONTROLUJEM ÚLOŽISKO" : aiCacheStatus.cached ? "MODEL ULOŽENÝ" : "MODEL NIE JE NAČÍTANÝ";
   $("#ai-state-pill").classList.toggle("ready", ready || aiCacheStatus.cached === true);
   $("#ai-state-title").textContent = ready
@@ -341,6 +343,8 @@ async function registerOfflineSupport() {
 }
 
 async function start() {
+  initResourceMonitor();
+  refreshAIState();
   updateNetworkState();
   await registerOfflineSupport();
   try {
