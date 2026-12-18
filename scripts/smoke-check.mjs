@@ -3,6 +3,8 @@ import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { extractExplicitMemory, normalizeSearchText, rankRelevantRecords } from "../src/memory.js";
 import { createGemmaTools } from "../src/gemma-tools.js";
+import { createGemmaCodeTools } from "../src/code-tools.js";
+import { EDITABLE_ARES_FILES, buildCodeProposal, applyCodePatch, isValidCodeProposal } from "../src/code-workspace.js";
 import { buildVerifiedExperience, buildVerifiedCorrection, isVerifiedExperience } from "../src/learning.js";
 import { buildGemmaInitialMessages, summarizeGemmaToolEvidence } from "../src/local-ai.js";
 import { classifyAgentTask, buildAgentTurnPrompt, buildAgentWorkflow } from "../src/agent-core.js";
@@ -10,7 +12,7 @@ import { classifyAgentTask, buildAgentTurnPrompt, buildAgentWorkflow } from "../
 const root = process.cwd();
 const requiredFiles = [
   "index.html", "styles.css", "manifest.webmanifest", "service-worker.js",
-  "src/app.js", "src/memory.js", "src/learning.js", "src/gemma-tools.js", "src/agent-core.js", "src/storage.js", "src/device-capabilities.js", "src/resource-monitor.js", "src/local-ai.js", "src/ai-worker.js", "assets/ares-mark.svg",
+  "src/app.js", "src/memory.js", "src/learning.js", "src/gemma-tools.js", "src/code-tools.js", "src/code-workspace.js", "src/agent-core.js", "src/storage.js", "src/device-capabilities.js", "src/resource-monitor.js", "src/local-ai.js", "src/ai-worker.js", "assets/ares-mark.svg",
   "docs/architecture.md", "docs/security.md"
 ];
 
@@ -55,6 +57,27 @@ const correctionPriority = rankRelevantRecords("optimalizovať Canvas", {
   experiences: [approvedExperience, { ...correctedExperience, id: "exp-correction-priority" }]
 }, 4);
 assert.equal(correctionPriority[0]?.kind, "Opravená skúsenosť", "User-approved corrections must rank above ordinary approved examples");
+
+const sourceSample = "export function answer() {\n  return 1;\n}\n";
+const codeProposal = buildCodeProposal({ path: "src/agent-core.js", summary: "Oprava malej logickej podmienky v smerovaní.", oldText: "return 1;", newText: "return 2;", id: "proposal-test", now: 30 });
+assert.equal(isValidCodeProposal(codeProposal), true, "Valid code patch must pass validation");
+assert.equal(applyCodePatch(sourceSample, codeProposal), "export function answer() {\n  return 2;\n}\n", "Patch must replace its exact source snippet");
+assert.throws(() => applyCodePatch(sourceSample + sourceSample, codeProposal), /viackrát/, "Ambiguous snippets must be rejected");
+assert.throws(() => buildCodeProposal({ path: "src/app.js", summary: "Zmena zakázaného modulu.", oldText: "a", newText: "b" }), /nie je povolený/, "Protected application modules must not be editable");
+assert.ok(!EDITABLE_ARES_FILES.some((file) => ["src/app.js", "src/storage.js", "src/local-ai.js"].includes(file.path)), "Core orchestration, persistence and inference must remain protected");
+const codeProposalRecords = [];
+const codeTools = createGemmaCodeTools({
+  listRecords: async (store) => store === "code-files" ? [] : codeProposalRecords,
+  saveRecord: async (store, record) => { if (store === "code-proposals") codeProposalRecords.push(record); },
+  fetchSource: async (path) => path === "src/agent-core.js" ? "export const version = 1;" : ""
+});
+assert.deepEqual(codeTools.map((tool) => tool.name), ["list_ares_source_files", "read_ares_source_file", "propose_ares_code_patch"], "Gemma must receive bounded source listing, reading and proposal tools");
+const sourceRead = await codeTools[1].execute({ path: "src/agent-core.js" });
+assert.equal(sourceRead.content, "export const version = 1;", "Gemma must read source before proposing edits");
+const proposalResult = await codeTools[2].execute({ path: "src/agent-core.js", summary: "Zvýšenie verzie v ukážkovom module.", oldText: "version = 1", newText: "version = 2" });
+assert.equal(proposalResult.status, "pending-user-approval", "A code edit must remain pending until user approval");
+assert.equal(codeProposalRecords.length, 1, "The proposal tool may persist a pending review record");
+assert.throws(() => codeTools[1].execute({ path: "src/storage.js" }), /nie je povolené/, "Gemma must not read protected source modules");
 
 const restoredGemmaHistory = buildGemmaInitialMessages([
   { role: "user", content: "Predchádzajúca otázka" },
@@ -110,11 +133,12 @@ const css = readFileSync(path.resolve(root, "styles.css"), "utf8");
 assert.ok(!/@import\s+url\(["']https?:/i.test(css), "Offline shell must not require remote font imports");
 
 const serviceWorker = readFileSync(path.resolve(root, "service-worker.js"), "utf8");
-assert.ok(serviceWorker.includes('const CACHE_NAME = "ares-shell-v24"'), "Correction learning changes must invalidate the previous cached app shell");
+assert.ok(serviceWorker.includes('const CACHE_NAME = "ares-shell-v25"'), "Code workspace changes must invalidate the previous cached app shell");
 assert.ok(serviceWorker.includes('"./src/resource-monitor.js"'), "Offline app shell must cache the resource monitor module");
 assert.ok(serviceWorker.includes('"./src/memory.js"'), "Offline app shell must cache the local memory module");
 assert.ok(serviceWorker.includes('"./src/learning.js"'), "Offline app shell must cache the learning module");
 assert.ok(serviceWorker.includes('"./src/gemma-tools.js"'), "Offline app shell must cache Gemma local tools");
+assert.ok(serviceWorker.includes('"./src/code-tools.js"') && serviceWorker.includes('"./src/code-workspace.js"'), "Offline app shell must cache the guarded source editing modules");
 
 const htmlSource = readFileSync(path.resolve(root, "index.html"), "utf8");
 const resourceMonitor = readFileSync(path.resolve(root, "src/resource-monitor.js"), "utf8");
@@ -132,11 +156,15 @@ const memory = readFileSync(path.resolve(root, "src/memory.js"), "utf8");
 const localAI = readFileSync(path.resolve(root, "src/local-ai.js"), "utf8");
 const appSource = readFileSync(path.resolve(root, "src/app.js"), "utf8");
 const agentCoreSource = readFileSync(path.resolve(root, "src/agent-core.js"), "utf8");
-assert.ok(storage.includes("DB_VERSION = 4") && storage.includes("ai-conversations") && storage.includes("memories") && storage.includes("experiences"), "IndexedDB v4 must add learning experiences without removing existing stores");
+assert.ok(storage.includes("DB_VERSION = 5") && storage.includes("ai-conversations") && storage.includes("memories") && storage.includes("experiences") && storage.includes("code-proposals") && storage.includes("code-revisions"), "IndexedDB v5 must add code workspace stores without removing existing data");
 assert.ok(storage.includes("loadAIConversation") && storage.includes("saveAIConversation") && storage.includes("clearAIConversation"), "Conversation persistence must support restore, save and explicit deletion");
 assert.ok(storage.includes("requestPersistentStorage"), "ARES should request persistent browser storage when supported");
 assert.ok(appSource.includes("restoreAIConversation()") && appSource.includes("persistAIConversation()"), "Chat history must survive app restarts using local IndexedDB");
 assert.ok(appSource.includes("buildVerifiedExperience") && appSource.includes('action === "save-experience"'), "An answer becomes a learning example only after explicit user approval");
+assert.ok(appSource.includes("createGemmaCodeTools") && appSource.includes("propose_ares_code_patch"), "Gemma must receive guarded ARES source-code tools");
+assert.ok(appSource.includes("approveCodeProposal") && appSource.includes("applyCodePatch"), "Code changes must be applied only after explicit user approval");
+assert.ok(appSource.includes("user-approved-local-working-copy") && appSource.includes("downloadCodeFile"), "Approved changes must be saved locally and exportable");
+assert.ok(htmlSource.includes('id="view-code"') && htmlSource.includes('id="code-proposals"'), "ARES must expose a dedicated code review screen");
 assert.ok(appSource.includes("buildVerifiedCorrection") && appSource.includes('action === "correct-experience"') && appSource.includes("Uložiť opravu"), "Users must be able to submit an explicit corrected answer for future retrieval");
 assert.ok(appSource.includes("button.disabled = false;\n    form.remove();"), "Canceling a correction must let the user reopen the correction editor");
 assert.ok(appSource.includes("findRelevantWorkspaceContext(prompt, task.requiresWorkspaceContext)") && appSource.includes("includeWorkspace = false"), "Approved learning experiences must be checked for every task, while full workspace records remain opt-in");
