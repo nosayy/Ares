@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
+import { spawnSync } from "node:child_process";
 import test from "node:test";
 import {
   consumeOAuthState,
@@ -68,4 +69,22 @@ test("tampered, malformed and wrong-key session cookies are rejected", () => {
 test("session creation rejects invalid tokens and modes", () => {
   assert.throws(() => createSessionCookie({ accessToken: "short", mode: "pat" }), /access token/);
   assert.throws(() => createSessionCookie({ accessToken: "ghp_example_token_value", mode: "admin" }), /typ GitHub relácie/);
+});
+
+test("OAuth state and encrypted sessions survive a fresh server process", () => {
+  const script = `
+    import { createOAuthState, createSessionCookie } from "./server/oauthHelpers.js";
+    const auth = createOAuthState();
+    const cookie = createSessionCookie({ accessToken: "gho_cross_process_test_token", mode: "oauth", user: { login: "restart-test" } });
+    process.stdout.write(JSON.stringify({ ...auth, cookie }));
+  `;
+  const child = spawnSync(process.execPath, ["--input-type=module", "-e", script], {
+    cwd: process.cwd(),
+    encoding: "utf8",
+    env: { ...process.env, SESSION_SECRET: process.env["SESSION_SECRET"] }
+  });
+  assert.equal(child.status, 0, child.stderr);
+  const generated = JSON.parse(child.stdout);
+  assert.equal(consumeOAuthState(generated.state, generated.nonce), true);
+  assert.equal(readSessionCookie(generated.cookie)?.accessToken, "gho_cross_process_test_token");
 });
