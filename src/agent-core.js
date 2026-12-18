@@ -45,6 +45,59 @@ const TASKS = Object.freeze({
   }
 });
 
+
+const WORKFLOWS = Object.freeze({
+  general: [
+    "Urči presnú otázku alebo požadovaný výsledok.",
+    "Odpovedz priamo; pri neznámej informácii jasne priznaj neistotu."
+  ],
+  workspace: [
+    "Vyhľadaj relevantné lokálne záznamy, ak sú potrebné.",
+    "Oddeľ nájdené údaje od chýbajúcich alebo rozporných informácií.",
+    "Odpoveď podopri konkrétnymi nájdenými záznamami."
+  ],
+  debugging: [
+    "Presne zhrň pozorovaný symptóm a podmienky, pri ktorých vzniká.",
+    "Sleduj súvisiaci tok dát a stavov; nehádaj príčinu bez dôkazu.",
+    "Zoraď možné príčiny podľa dôkazov a pravdepodobnosti.",
+    "Navrhni najmenšiu súdržnú opravu a upozorni na regresné riziká.",
+    "Urči konkrétny test, ktorý potvrdí opravu, a uveď, či bol skutočne vykonaný."
+  ],
+  coding: [
+    "Zisti existujúce rozhrania, vstupy, výstupy a dotknuté moduly.",
+    "Navrhni riešenie, ktoré zachováva existujúce správanie mimo zadania.",
+    "Zohľadni chybové stavy, životný cyklus a kompatibilitu.",
+    "Priprav konkrétne testy a odlíš navrhnutý kód od vykonanej zmeny."
+  ],
+  game_design: [
+    "Pomenuj hráčov cieľ a hernú situáciu.",
+    "Prepoj mechaniku s hernou slučkou, progresiou a spätnou väzbou.",
+    "Skontroluj vyváženie, zrozumiteľnosť a mobilné ovládanie.",
+    "Definuj merateľné kritérium, podľa ktorého sa návrh vyhodnotí."
+  ],
+  visual: [
+    "Identifikuj existujúci výtvarný smer a referenčné podklady.",
+    "Skontroluj siluetu, mierku, vrstvy, svetlo, materiály a kontrast.",
+    "Navrhni úpravy, ktoré zachovajú identitu existujúcich assetov.",
+    "Urči kontrolu čitateľnosti v cieľovej veľkosti a na cieľovom zariadení."
+  ],
+  planning: [
+    "Definuj konečný výsledok a hranice zadania.",
+    "Rozdeľ prácu na malé kroky s jasnými závislosťami.",
+    "Urči poradie podľa rizika a najbližšieho prínosu.",
+    "Ku každému kroku priraď overiteľný výsledok."
+  ]
+});
+
+export function buildAgentWorkflow(task = TASKS.general) {
+  const steps = WORKFLOWS[task?.type] || WORKFLOWS.general;
+  return Object.freeze(steps.map((instruction, index) => Object.freeze({
+    id: task.type + "-" + (index + 1),
+    order: index + 1,
+    instruction
+  })));
+}
+
 const MATCHERS = [
   ["debugging", /\b(chyb|bug|debug|nefung|pad|crash|exception|error|rozbij|pokazen|opr[aá]v|diagnostik)/],
   ["coding", /\b(k[oó]d|program|naprogram|implement|funkci|javascript|typescript|html|css|api|refaktor|tried|met[oó]d|skript)/],
@@ -76,12 +129,14 @@ export function classifyAgentTask(prompt) {
 }
 
 export function buildAgentTurnPrompt({ prompt, task = classifyAgentTask(prompt), workspaceContext = "" }) {
+  const workflow = buildAgentWorkflow(task);
   const sections = [
     "ARES INTERNÉ USMERNENIE PRE TÚTO ÚLOHU",
     "Typ úlohy: " + task.label + ".",
     "Cieľ: " + task.goal,
     "Postup: " + task.instructions,
-    "Pôvodnú požiadavku používateľa zachovaj ako hlavné zadanie. Ak sú podklady neúplné, povedz to."
+    "PRACOVNÝ POSTUP (interný; používateľovi ho zobraz iba vtedy, keď je úloha zložitá):\n" + workflow.map((step) => step.order + ". " + step.instruction).join("\n"),
+    "Pôvodnú požiadavku používateľa zachovaj ako hlavné zadanie. Ak sú podklady neúplné, povedz to. Nikdy neoznač krok za vykonaný bez dôkazu."
   ];
 
   if (workspaceContext) {
