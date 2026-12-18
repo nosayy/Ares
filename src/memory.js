@@ -40,7 +40,11 @@ export function rankRelevantRecords(prompt, collections = {}, limit = 4) {
     ...(collections.memories || []).map((record) => ({ record, kind: "Dlhodobá pamäť", weight: 2 })),
     ...(collections.projects || []).map((record) => ({ record, kind: "Projekt", weight: 1 })),
     ...(collections.notes || []).map((record) => ({ record, kind: "Poznámka", weight: 1 })),
-    ...(collections.experiences || []).filter(isVerifiedExperience).map((record) => ({ record, kind: "Overená skúsenosť", weight: 3 }))
+    ...(collections.experiences || []).filter(isVerifiedExperience).map((record) => ({
+      record,
+      kind: record.source === "user-approved-correction" ? "Opravená skúsenosť" : "Overená skúsenosť",
+      weight: record.source === "user-approved-correction" ? 5 : 3
+    }))
   ];
 
   const ranked = candidates.map((candidate) => {
