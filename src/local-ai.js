@@ -271,10 +271,13 @@ async function generateGemmaReply(messages, onToken) {
 
 export async function generateLocalReply(messages, onToken = () => {}) {
   if (!engine) throw new Error("Najskôr načítaj lokálny AI model.");
+  const systemMessages = messages.filter((message) => message.role === "system").slice(0, 1);
+  const recentMessages = messages.filter((message) => message.role !== "system").slice(-4);
+  const boundedMessages = [...systemMessages, ...recentMessages];
   try {
-    if (engineKind === "litert") return await generateGemmaReply(messages, onToken);
+    if (engineKind === "litert") return await generateGemmaReply(boundedMessages, onToken);
     const chunks = await engine.chat.completions.create({
-      messages,
+      messages: boundedMessages,
       temperature: 0.25,
       top_p: 0.85,
       repetition_penalty: 1.08,
