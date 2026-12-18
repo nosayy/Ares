@@ -8,6 +8,7 @@ let gemmaConversation = null;
 let gemmaTurnCount = 0;
 let gemmaTools = [];
 let lastGenerationStats = null;
+let generationCancelled = false;
 
 const MODEL_F16 = "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
 const MODEL_F32 = "Qwen2.5-1.5B-Instruct-q4f32_1-MLC";
@@ -56,6 +57,13 @@ export function setGemmaTools(tools) {
 
 export function getLastGenerationStats() {
   return lastGenerationStats ? { ...lastGenerationStats } : null;
+}
+
+export function cancelLocalGeneration() {
+  if (engineKind !== "litert") return false;
+  generationCancelled = true;
+  gemmaConversation?.cancel();
+  return true;
 }
 
 export async function setSelectedModel(key) {
@@ -273,6 +281,8 @@ export async function unloadLocalModel() {
 async function generateGemmaReply(messages, onToken, onStatus = () => {}) {
   const lastUser = [...messages].reverse().find((message) => message.role === "user");
   if (!lastUser) return "";
+  generationCancelled = false;
+  lastGenerationStats = null;
   if (!gemmaConversation) {
     const initialMessages = messages
       .filter((message) => ["user", "assistant"].includes(message.role))
@@ -301,24 +311,46 @@ async function generateGemmaReply(messages, onToken, onStatus = () => {}) {
     gemmaTurnCount = 0;
   }
 
+  if (generationCancelled) {
+    await resetLocalConversation();
+    generationCancelled = false;
+    throw new DOMException("Generovanie bolo zastavené.", "AbortError");
+  }
+
   const startedAt = performance.now();
   let firstTokenAt = null;
   let answer = "";
   let finishReason = null;
   let executorStats = null;
-  const stream = gemmaConversation.sendMessageStream(lastUser.content);
-  for await (const chunk of stream) {
-    for (const item of chunk.content || []) {
-      if (item?.type === "text" && item.text) {
-        if (firstTokenAt === null) firstTokenAt = performance.now();
-        answer += item.text;
-        onToken(answer);
+  try {
+    const stream = gemmaConversation.sendMessageStream(lastUser.content);
+    for await (const chunk of stream) {
+      if (generationCancelled) break;
+      for (const item of chunk.content || []) {
+        if (item?.type === "text" && item.text) {
+          if (firstTokenAt === null) firstTokenAt = performance.now();
+          answer += item.text;
+          onToken(answer);
+        }
+      }
+      if (chunk.finish_reason) {
+        finishReason = chunk.finish_reason;
+        executorStats = chunk.executor_stats || null;
       }
     }
-    if (chunk.finish_reason) {
-      finishReason = chunk.finish_reason;
-      executorStats = chunk.executor_stats || null;
+    if (generationCancelled) {
+      await resetLocalConversation();
+      generationCancelled = false;
+      throw new DOMException("Generovanie bolo zastavené.", "AbortError");
     }
+  } catch (error) {
+    if (generationCancelled || error?.name === "AbortError") {
+      await resetLocalConversation();
+      generationCancelled = false;
+      throw new DOMException("Generovanie bolo zastavené.", "AbortError");
+    }
+    await resetLocalConversation();
+    throw error;
   }
 
   const finishedAt = performance.now();
