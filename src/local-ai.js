@@ -437,6 +437,10 @@ export async function generateLocalReply(messages, onToken = () => {}, onStatus 
   const systemMessages = messages.filter((message) => message.role === "system").slice(0, 1);
   const recentMessages = messages.filter((message) => message.role !== "system").slice(-4);
   const boundedMessages = [...systemMessages, ...recentMessages];
+  if (engineKind !== "litert") {
+    lastGenerationStats = null;
+    lastToolEvidence = [];
+  }
   try {
     if (engineKind === "litert") return await generateGemmaReply(boundedMessages, onToken, onStatus);
     const chunks = await engine.chat.completions.create({
