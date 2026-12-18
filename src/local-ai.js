@@ -16,7 +16,7 @@ export async function loadLocalModel(onProgress = () => {}) {
     const adapter = await navigator.gpu.requestAdapter();
     if (!adapter) throw new Error("Prehliadač nenašiel kompatibilný GPU adaptér.");
     onProgress({ progress: 0, text: "Načítavam lokálny AI runtime…" });
-    const { CreateMLCEngine } = await import("https://esm.run/@mlc-ai/web-llm");
+    const { CreateMLCEngine } = await import("https://esm.run/@mlc-ai/web-llm@0.2.89");
     const created = await CreateMLCEngine(MODEL_ID, {
       initProgressCallback: (report) => onProgress({
         progress: typeof report.progress === "number" ? report.progress : 0,
