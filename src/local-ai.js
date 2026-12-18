@@ -1,31 +1,71 @@
-const MODEL_ID = "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
 let engine = null;
 let enginePromise = null;
+let activeModelId = null;
+
+const MODEL_F16 = "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
+const MODEL_F32 = "Qwen2.5-1.5B-Instruct-q4f32_1-MLC";
 
 export function getLocalModelStatus() {
-  return { ready: Boolean(engine), loading: Boolean(enginePromise), modelId: MODEL_ID };
+  return {
+    ready: Boolean(engine),
+    loading: Boolean(enginePromise),
+    modelId: activeModelId || MODEL_F16
+  };
+}
+
+function readableError(error, stage) {
+  const message = error?.message || String(error);
+  const name = error?.name || "Error";
+  return new Error(`ARES AI – ${stage}. ${name}: ${message}`);
 }
 
 export async function loadLocalModel(onProgress = () => {}) {
   if (engine) return engine;
   if (enginePromise) return enginePromise;
+
   if (!navigator.gpu?.requestAdapter) {
-    throw new Error("Tento prehliadač neposkytuje WebGPU. Skús aktuálny Chrome a spusti diagnostiku.");
+    throw new Error("WebGPU nie je dostupné. Otvor ARES v aktuálnom Chrome, nie v internom prehliadači inej aplikácie.");
   }
+
   enginePromise = (async () => {
-    const adapter = await navigator.gpu.requestAdapter();
-    if (!adapter) throw new Error("Prehliadač nenašiel kompatibilný GPU adaptér.");
-    onProgress({ progress: 0, text: "Načítavam lokálny AI runtime…" });
-    const { CreateMLCEngine } = await import("https://esm.run/@mlc-ai/web-llm@0.2.89");
-    const created = await CreateMLCEngine(MODEL_ID, {
-      initProgressCallback: (report) => onProgress({
-        progress: typeof report.progress === "number" ? report.progress : 0,
-        text: report.text || "Pripravujem model…"
-      })
+    let adapter;
+    try {
+      adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
+    } catch (error) {
+      throw readableError(error, "získanie GPU adaptéra zlyhalo");
+    }
+    if (!adapter) {
+      throw new Error("Prehliadač nenašiel použiteľný GPU adaptér. Skontroluj aktualizáciu Chrome a podporu WebGPU.");
+    }
+
+    const supportsF16 = adapter.features?.has("shader-f16") === true;
+    activeModelId = supportsF16 ? MODEL_F16 : MODEL_F32;
+    onProgress({
+      progress: 0,
+      text: supportsF16
+        ? "GPU podporuje shader-f16. Vyberám úspornejší model Q4…"
+        : "GPU nepodporuje shader-f16. Vyberám kompatibilnejší model Q4…"
     });
-    engine = created;
-    return engine;
+
+    try {
+      onProgress({ progress: 0, text: "Načítavam AI runtime…" });
+      const { CreateMLCEngine } = await import("https://esm.run/@mlc-ai/web-llm@0.2.89");
+      onProgress({ progress: 0, text: "Pripájam modelové súbory…" });
+
+      const created = await CreateMLCEngine(activeModelId, {
+        logLevel: "WARN",
+        initProgressCallback: (report) => onProgress({
+          progress: typeof report.progress === "number" ? report.progress : 0,
+          text: report.text || "Sťahujem a pripravujem model…"
+        })
+      });
+      engine = created;
+      return engine;
+    } catch (error) {
+      throw readableError(error, `načítanie modelu ${activeModelId} zlyhalo`);
+    }
   })();
+
   try {
     return await enginePromise;
   } finally {
