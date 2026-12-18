@@ -95,6 +95,7 @@ See [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/sec
 - [x] Configure a 4,096-token context and 384-token response budget; reset conversation context after six turns.
 - [x] Record first-token and total response latency in the AI screen.
 - [x] Add a user stop control; cancellation closes the interrupted Gemma chat and allows a fresh bounded session on the next prompt.
+- [x] Pass Node 24 syntax checks and behavioral smoke tests for the Gemma read-only tools, runtime API, model migration, context limits and cancellation on commit `2ae6d84ccb3c053a5990b1a74b3442a2019b1668` (run 50303208355).
 - [ ] Verify LiteRT-LM WebGPU startup, tool calls, response quality, Slovak language, speed, memory pressure, heat and stability on POCO X7 Pro.
 - [ ] Verify the OPFS model survives browser/app restart and can start offline on the target device.
 - Note: the LiteRT-LM JavaScript SDK is an early preview and supports text-in/text-out on WebGPU. Its runtime is CDN-loaded. The SHA-256 is recorded for provenance but is not yet verified incrementally during the 2 GB download. Gemma is the intended main assistant, but POCO stability and thermal performance remain unverified.
