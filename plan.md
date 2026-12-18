@@ -17,7 +17,7 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 - Direct commits to GitHub main are preferred.
 
 ## Current milestone
-**M2 — First local AI integration (implemented in code, device verification pending)**
+**M2 — First local AI integration (code updated; POCO device verification pending)**
 
 ## Completed
 - [x] Create repository, README and source-of-truth plan.
@@ -32,12 +32,14 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 
 ## Completed since the first PWA release
 - [x] Add an explicit local AI screen with opt-in model download and progress feedback.
-- [x] Integrate WebLLM through its browser runtime and a Qwen2.5 1.5B Q4 test model.
+- [x] Integrate WebLLM through its browser runtime and Qwen2.5 1.5B Q4 test model.
+- [x] Select Q4F16 or Q4F32 model variant according to the GPU's `shader-f16` support.
+- [x] Improve model initialization errors so the failing stage and browser/runtime message are visible.
 - [x] Add local chat with streaming responses and Slovak game-development system guidance.
 - [x] Keep AI disabled until WebGPU and the model runtime initialize successfully.
 
 ## Next priorities
-1. **Verify on POCO X7 Pro:** run diagnostics, download the model, send a test prompt, record load time, tokens/sec, memory pressure, heat and stability.
+1. **Verify on POCO X7 Pro:** run diagnostics, download the model, send a test prompt, record load time, tokens/sec, memory pressure, heat and stability. The first download attempt failed; the code now selects a GPU-compatible Q4 variant and exposes detailed errors.
 2. **Offline verification:** confirm runtime and model can be reloaded after airplane-mode restart; bundle runtime locally if CDN import prevents reliable offline startup.
 3. **Model comparison:** compare 1.5B with a larger 3B/4B-class candidate only after measuring the first model.
 3. **Agent foundation:** define tool permissions, project workspace boundaries, resumable task state and evidence journal.
@@ -45,8 +47,7 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 5. **GitHub integration and delivery:** secure repository access, direct commits, export/build workflows within free limits.
 
 ## Critical blockers and limitations
-- The PWA is committed but has not yet been verified on the target phone or through a completed CI run.
-- GitHub Pages deployment has not been configured or verified.
+- The PWA shell is deployed on GitHub Pages; actual Android installation and offline behavior still require device verification.
 - The first local AI runtime is integrated but has not yet been verified on the target phone. No agent executor, game editor, GitHub integration, cloud sync or APK build pipeline exists yet.
 - 12 GB RAM does not guarantee a model will fit or run acceptably.
 - Browser storage can be cleared; backup/export is required before relying on ARES for important work.
@@ -55,7 +56,7 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 ## Verification status
 - Repository files and commits: confirmed through GitHub.
 - Automated Node 24 syntax check: passed in GitHub Actions.
-- Earlier smoke checks exposed a remaining remote Google Fonts import in CSS; it has now been removed. The direct Node smoke-check script is in place and the post-fix workflow run is pending.
+- The Node 24 syntax and smoke-check workflow passed for the previous AI integration commit; the latest adaptive-model change requires a fresh workflow run.
 - Android install/offline behavior and local storage: not tested on POCO X7 Pro.
 - Local model performance: not tested on POCO X7 Pro; Qwen2.5 1.5B Q4 is the first test candidate.
 
