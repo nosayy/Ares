@@ -3,7 +3,7 @@ import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { extractExplicitMemory, normalizeSearchText, rankRelevantRecords } from "../src/memory.js";
 import { createGemmaTools } from "../src/gemma-tools.js";
-import { buildVerifiedExperience, isVerifiedExperience } from "../src/learning.js";
+import { buildVerifiedExperience, buildVerifiedCorrection, isVerifiedExperience } from "../src/learning.js";
 import { buildGemmaInitialMessages, summarizeGemmaToolEvidence } from "../src/local-ai.js";
 import { classifyAgentTask, buildAgentTurnPrompt, buildAgentWorkflow } from "../src/agent-core.js";
 
@@ -35,6 +35,11 @@ assert.equal(approvedExperience.status, "verified", "A learning example must be 
 assert.equal(isVerifiedExperience(approvedExperience), true, "Valid approved experience must pass the verification gate");
 assert.equal(isVerifiedExperience({ ...approvedExperience, status: "candidate" }), false, "Unapproved learning candidates must never enter retrieval");
 assert.equal(isVerifiedExperience({ ...approvedExperience, source: "automatic-model-capture" }), false, "Automatically captured model output must not become trusted learning");
+const correctedExperience = buildVerifiedCorrection("Ako optimalizovať Canvas hru?", "Použi veľa intervalov a prekresľuj celý canvas.", "Použi offscreen cache, requestAnimationFrame a prekresľuj iba zmenené oblasti.", "exp-correction", 20);
+assert.equal(correctedExperience.source, "user-approved-correction", "Corrections must preserve their explicit user-approved provenance");
+assert.equal(correctedExperience.originalAnswer, "Použi veľa intervalov a prekresľuj celý canvas.", "Corrections must preserve the answer they replace for audit");
+assert.equal(isVerifiedExperience(correctedExperience), true, "Explicitly approved corrections must pass the retrieval gate");
+assert.throws(() => buildVerifiedCorrection("Otázka", "Pôvodná odpoveď", "krátke", "exp-correction-2"), /správnu odpoveď/, "Corrections must reject incomplete replacement answers");
 assert.throws(() => buildVerifiedExperience("Otázka", "krátke", "exp-2"), /úplnú odpoveď/, "Learning records must reject incomplete answers");
 const rankedExperience = rankRelevantRecords("optimalizovať Canvas", {
   memories: [], projects: [], notes: [],
@@ -45,6 +50,11 @@ const rankedExperience = rankRelevantRecords("optimalizovať Canvas", {
 }, 4);
 assert.equal(rankedExperience.length, 1, "Only verified experiences may be retrieved");
 assert.equal(rankedExperience[0]?.kind, "Overená skúsenosť", "Verified experiences must be clearly identified in retrieval");
+const correctionPriority = rankRelevantRecords("optimalizovať Canvas", {
+  memories: [], projects: [], notes: [],
+  experiences: [approvedExperience, { ...correctedExperience, id: "exp-correction-priority" }]
+}, 4);
+assert.equal(correctionPriority[0]?.kind, "Opravená skúsenosť", "User-approved corrections must rank above ordinary approved examples");
 
 const restoredGemmaHistory = buildGemmaInitialMessages([
   { role: "user", content: "Predchádzajúca otázka" },
@@ -100,7 +110,7 @@ const css = readFileSync(path.resolve(root, "styles.css"), "utf8");
 assert.ok(!/@import\s+url\(["']https?:/i.test(css), "Offline shell must not require remote font imports");
 
 const serviceWorker = readFileSync(path.resolve(root, "service-worker.js"), "utf8");
-assert.ok(serviceWorker.includes('const CACHE_NAME = "ares-shell-v23"'), "Learning engine changes must invalidate the previous cached app shell");
+assert.ok(serviceWorker.includes('const CACHE_NAME = "ares-shell-v24"'), "Correction learning changes must invalidate the previous cached app shell");
 assert.ok(serviceWorker.includes('"./src/resource-monitor.js"'), "Offline app shell must cache the resource monitor module");
 assert.ok(serviceWorker.includes('"./src/memory.js"'), "Offline app shell must cache the local memory module");
 assert.ok(serviceWorker.includes('"./src/learning.js"'), "Offline app shell must cache the learning module");
@@ -126,6 +136,7 @@ assert.ok(storage.includes("loadAIConversation") && storage.includes("saveAIConv
 assert.ok(storage.includes("requestPersistentStorage"), "ARES should request persistent browser storage when supported");
 assert.ok(appSource.includes("restoreAIConversation()") && appSource.includes("persistAIConversation()"), "Chat history must survive app restarts using local IndexedDB");
 assert.ok(appSource.includes("buildVerifiedExperience") && appSource.includes('action === "save-experience"'), "An answer becomes a learning example only after explicit user approval");
+assert.ok(appSource.includes("buildVerifiedCorrection") && appSource.includes('action === "correct-experience"') && appSource.includes("Uložiť opravu"), "Users must be able to submit an explicit corrected answer for future retrieval");
 assert.ok(appSource.includes('listRecords("experiences")') && htmlSource.includes('id="experiences-list"'), "Approved learning experiences must be retrievable and manageable in the memory view");
 assert.ok(appSource.includes("findRelevantWorkspaceContext(prompt)") && appSource.includes('listRecords("memories")'), "The assistant must retrieve relevant local memories, projects and notes for context");
 assert.ok(memory.includes("export function extractExplicitMemory(prompt)"), "The user must be able to explicitly save a memory without model hallucination");
