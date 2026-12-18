@@ -1,6 +1,6 @@
 const DB_NAME = "ares-local-workspace";
-const DB_VERSION = 3;
-const STORES = ["projects", "notes", "ai-conversations", "memories"];
+const DB_VERSION = 4;
+const STORES = ["projects", "notes", "ai-conversations", "memories", "experiences"];
 
 function openDatabase() {
   return new Promise((resolve, reject) => {
@@ -152,6 +152,6 @@ export async function clearAIConversation() {
 }
 
 export async function getWorkspaceCounts() {
-  const [projects, notes, memories] = await Promise.all([listRecords("projects"), listRecords("notes"), listRecords("memories")]);
-  return { projects: projects.length, notes: notes.length, memories: memories.length };
+  const [projects, notes, memories, experiences] = await Promise.all([listRecords("projects"), listRecords("notes"), listRecords("memories"), listRecords("experiences")]);
+  return { projects: projects.length, notes: notes.length, memories: memories.length, experiences: experiences.length };
 }
