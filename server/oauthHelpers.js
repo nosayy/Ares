@@ -8,6 +8,15 @@ const DEVELOPMENT_SECRET = crypto.randomBytes(32);
 export const STATE_COOKIE_NAME = "oauth_state_nonce";
 export const SESSION_COOKIE_NAME = "oauth_session";
 
+export function getCookieOptions(cookiePath = "/") {
+  return {
+    httpOnly: true,
+    secure: process.env["NODE_ENV"] === "production",
+    sameSite: "lax",
+    path: cookiePath
+  };
+}
+
 function getSessionKey() {
   const configured = process.env["SESSION_SECRET"]?.trim();
   if (configured) {
