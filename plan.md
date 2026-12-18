@@ -154,3 +154,16 @@ See [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/sec
 - [x] Keep the first tool set limited to IndexedDB projects, notes and user-explicit memories; no filesystem, network, code execution or write tools are exposed.
 - [x] Use a three-round tool-call limit and surface tool progress in the chat.
 - [ ] Add user-approved create/edit actions only after a confirmation UI, workspace permissions and an auditable action journal exist.
+
+
+## ARES self-learning — first retrieval-based milestone
+- [x] Add a separate IndexedDB v4 `experiences` store without deleting existing projects, notes, memories or chat history.
+- [x] Require explicit user approval before saving an assistant answer as a reusable learning experience.
+- [x] Store bounded original question/answer examples locally with verified status and provenance.
+- [x] Expose only user-approved experiences to Gemma's read-only workspace search; rank them above ordinary notes.
+- [x] Add a review/delete list in the Memory view and include experience counts in workspace diagnostics.
+- [x] Add Node smoke tests for approval gates, bounded record creation and retrieval of verified examples only.
+- [ ] Verify IndexedDB v3→v4 migration, approval UI, persistence and retrieval on POCO X7 Pro.
+- [ ] Add optional user-written correction feedback and a review queue for repeated failures.
+- [ ] Consider semantic retrieval only after measuring lexical-search misses on real projects.
+- Note: this milestone improves retrieval from approved examples; it does not modify Gemma model weights or autonomously declare its own answers correct.
