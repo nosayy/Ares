@@ -36,7 +36,7 @@ assert.ok(serviceWorker.includes('"./src/resource-monitor.js"'), "Offline app sh
 const resourceMonitor = readFileSync(path.resolve(root, "src/resource-monitor.js"), "utf8");
 assert.ok(resourceMonitor.includes("performance.memory"), "Resource monitor must report browser-exposed JavaScript heap usage");
 assert.ok(resourceMonitor.includes("navigator.deviceMemory"), "Resource monitor must show the browser-provided device RAM estimate");
-assert.ok(resourceMonitor.includes("vyťaženie nedostupné"), "Resource monitor must not invent CPU utilization values");
+assert.ok(resourceMonitor.includes("bez % záťaže"), "Resource monitor must not invent CPU utilization values");
 assert.ok(resourceMonitor.includes("% záťaže skryté"), "Resource monitor must not invent GPU utilization values");
 assert.ok(htmlSource.includes('id="resource-monitor-toggle"'), "Chat top bar must expose the compact resource monitor");
 
