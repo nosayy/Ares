@@ -3,13 +3,14 @@ import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { extractExplicitMemory, normalizeSearchText, rankRelevantRecords } from "../src/memory.js";
 import { createGemmaTools } from "../src/gemma-tools.js";
+import { buildVerifiedExperience, isVerifiedExperience } from "../src/learning.js";
 import { buildGemmaInitialMessages, summarizeGemmaToolEvidence } from "../src/local-ai.js";
 import { classifyAgentTask, buildAgentTurnPrompt, buildAgentWorkflow } from "../src/agent-core.js";
 
 const root = process.cwd();
 const requiredFiles = [
   "index.html", "styles.css", "manifest.webmanifest", "service-worker.js",
-  "src/app.js", "src/memory.js", "src/gemma-tools.js", "src/agent-core.js", "src/storage.js", "src/device-capabilities.js", "src/resource-monitor.js", "src/local-ai.js", "src/ai-worker.js", "assets/ares-mark.svg",
+  "src/app.js", "src/memory.js", "src/learning.js", "src/gemma-tools.js", "src/agent-core.js", "src/storage.js", "src/device-capabilities.js", "src/resource-monitor.js", "src/local-ai.js", "src/ai-worker.js", "assets/ares-mark.svg",
   "docs/architecture.md", "docs/security.md"
 ];
 
@@ -29,6 +30,20 @@ const rankedMemory = rankRelevantRecords("grafika izometria", {
 }, 4);
 assert.equal(rankedMemory[0]?.kind, "Dlhodobá pamäť", "Explicit memories must receive a relevance boost");
 assert.ok(rankedMemory.length <= 4, "Retrieval must cap the number of prompt excerpts");
+const approvedExperience = buildVerifiedExperience("Ako optimalizovať Canvas hru?", "Použi offscreen cache a obmedz prekresľovanie.", "exp-1", 10);
+assert.equal(approvedExperience.status, "verified", "A learning example must be explicitly user-approved before it becomes retrievable");
+assert.equal(isVerifiedExperience(approvedExperience), true, "Valid approved experience must pass the verification gate");
+assert.equal(isVerifiedExperience({ ...approvedExperience, status: "candidate" }), false, "Unapproved learning candidates must never enter retrieval");
+assert.throws(() => buildVerifiedExperience("Otázka", "krátke", "exp-2"), /úplnú odpoveď/, "Learning records must reject incomplete answers");
+const rankedExperience = rankRelevantRecords("optimalizovať Canvas", {
+  memories: [], projects: [], notes: [],
+  experiences: [
+    approvedExperience,
+    { ...approvedExperience, id: "exp-pending", status: "candidate", title: "Optimalizovať Canvas" }
+  ]
+}, 4);
+assert.equal(rankedExperience.length, 1, "Only verified experiences may be retrieved");
+assert.equal(rankedExperience[0]?.kind, "Overená skúsenosť", "Verified experiences must be clearly identified in retrieval");
 
 const restoredGemmaHistory = buildGemmaInitialMessages([
   { role: "user", content: "Predchádzajúca otázka" },
@@ -84,9 +99,10 @@ const css = readFileSync(path.resolve(root, "styles.css"), "utf8");
 assert.ok(!/@import\s+url\(["']https?:/i.test(css), "Offline shell must not require remote font imports");
 
 const serviceWorker = readFileSync(path.resolve(root, "service-worker.js"), "utf8");
-assert.ok(serviceWorker.includes('const CACHE_NAME = "ares-shell-v22"'), "Resource monitor changes must invalidate the previous cached app shell");
+assert.ok(serviceWorker.includes('const CACHE_NAME = "ares-shell-v23"'), "Learning engine changes must invalidate the previous cached app shell");
 assert.ok(serviceWorker.includes('"./src/resource-monitor.js"'), "Offline app shell must cache the resource monitor module");
 assert.ok(serviceWorker.includes('"./src/memory.js"'), "Offline app shell must cache the local memory module");
+assert.ok(serviceWorker.includes('"./src/learning.js"'), "Offline app shell must cache the learning module");
 assert.ok(serviceWorker.includes('"./src/gemma-tools.js"'), "Offline app shell must cache Gemma local tools");
 
 const htmlSource = readFileSync(path.resolve(root, "index.html"), "utf8");
@@ -104,10 +120,12 @@ const storage = readFileSync(path.resolve(root, "src/storage.js"), "utf8");
 const memory = readFileSync(path.resolve(root, "src/memory.js"), "utf8");
 const localAI = readFileSync(path.resolve(root, "src/local-ai.js"), "utf8");
 const appSource = readFileSync(path.resolve(root, "src/app.js"), "utf8");
-assert.ok(storage.includes("DB_VERSION = 3") && storage.includes("ai-conversations") && storage.includes("memories"), "IndexedDB must migrate safely to persistent conversation and memory stores");
+assert.ok(storage.includes("DB_VERSION = 4") && storage.includes("ai-conversations") && storage.includes("memories") && storage.includes("experiences"), "IndexedDB v4 must add learning experiences without removing existing stores");
 assert.ok(storage.includes("loadAIConversation") && storage.includes("saveAIConversation") && storage.includes("clearAIConversation"), "Conversation persistence must support restore, save and explicit deletion");
 assert.ok(storage.includes("requestPersistentStorage"), "ARES should request persistent browser storage when supported");
 assert.ok(appSource.includes("restoreAIConversation()") && appSource.includes("persistAIConversation()"), "Chat history must survive app restarts using local IndexedDB");
+assert.ok(appSource.includes("buildVerifiedExperience") && appSource.includes('action === "save-experience"'), "An answer becomes a learning example only after explicit user approval");
+assert.ok(appSource.includes('listRecords("experiences")') && htmlSource.includes('id="experiences-list"'), "Approved learning experiences must be retrievable and manageable in the memory view");
 assert.ok(appSource.includes("findRelevantWorkspaceContext(prompt)") && appSource.includes('listRecords("memories")'), "The assistant must retrieve relevant local memories, projects and notes for context");
 assert.ok(memory.includes("export function extractExplicitMemory(prompt)"), "The user must be able to explicitly save a memory without model hallucination");
 assert.ok(memory.includes("export function rankRelevantRecords"), "Memory retrieval must use a separate testable ranking module");
@@ -119,6 +137,7 @@ assert.ok(htmlSource.includes('data-action="new-memory"') && htmlSource.includes
 assert.ok(localAI.includes("export async function resetLocalConversation()") && localAI.includes("gemmaTurnCount >= MAX_GEMMA_TURNS"), "Gemma conversation state must reset on chat deletion and periodically bound retained context");
 
 const fakeWorkspace = {
+  experiences: [approvedExperience],
   projects: [{ id: "p1", title: "Orion", description: "Izometrická továrenská hra", updatedAt: 4 }],
   notes: [{ id: "n1", title: "Rustlands", description: "Púštny biom a rudy", updatedAt: 3 }],
   memories: [{ id: "m1", title: "ARES preferencie", description: "Odpovedaj po slovensky a stručne", updatedAt: 5 }]
@@ -126,7 +145,7 @@ const fakeWorkspace = {
 let workspaceWriteAttempts = 0;
 const gemmaTools = createGemmaTools({
   listRecords: async (store) => fakeWorkspace[store] || [],
-  getWorkspaceCounts: async () => ({ projects: 1, notes: 1, memories: 1 }),
+  getWorkspaceCounts: async () => ({ projects: 1, notes: 1, memories: 1, experiences: 1 }),
   saveRecord: async () => { workspaceWriteAttempts += 1; }
 });
 assert.deepEqual(gemmaTools.map((tool) => tool.name), ["search_local_workspace", "get_local_workspace_overview"], "Gemma must receive only the two explicitly approved read-only workspace tools");
