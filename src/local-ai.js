@@ -107,19 +107,36 @@ export async function loadLocalModel(onProgress = () => {}) {
 
 export async function generateLocalReply(messages, onToken = () => {}) {
   if (!engine) throw new Error("Najskôr načítaj lokálny AI model.");
-  const chunks = await engine.chat.completions.create({
-    messages,
-    temperature: 0.6,
-    max_tokens: 700,
-    stream: true
-  });
-  let answer = "";
-  for await (const chunk of chunks) {
-    const token = chunk.choices?.[0]?.delta?.content || "";
-    if (token) {
-      answer += token;
-      onToken(answer);
+  try {
+    const chunks = await engine.chat.completions.create({
+      messages,
+      temperature: 0.6,
+      max_tokens: 384,
+      stream: true,
+      stream_options: { include_usage: true }
+    });
+    let answer = "";
+    for await (const chunk of chunks) {
+      const content = chunk.choices?.[0]?.delta?.content;
+      const token = typeof content === "string"
+        ? content
+        : Array.isArray(content)
+          ? content.map((part) => typeof part === "string" ? part : part?.text || "").join("")
+          : "";
+      if (token) {
+        answer += token;
+        onToken(answer);
+      }
     }
+
+    // Some browser/GPU combinations may finish the stream without exposing
+    // the assembled text in delta chunks. Ask WebLLM for its final message.
+    if (!answer.trim() && typeof engine.getMessage === "function") {
+      answer = await engine.getMessage();
+      if (answer) onToken(answer);
+    }
+    return String(answer || "").trim();
+  } catch (error) {
+    throw readableError(error, "generovanie odpovede zlyhalo");
   }
-  return answer.trim();
 }
