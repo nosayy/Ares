@@ -25,3 +25,9 @@ Do not select a model or inference runtime from RAM specifications alone. Benchm
 - No model, agent execution engine, GitHub integration, game editor, export/build pipeline or cloud sync yet.
 - Google Fonts are optional decoration; the app shell and data workflow must remain functional if external fonts are unavailable.
 - The first implementation needs live verification on the target Android device and an offline reload test before it can be called verified.
+
+## Local model adapters
+- `src/local-ai.js` is the replaceable local inference boundary. The default adapter is WebLLM + Qwen2.5 1.5B Q4, isolated in `src/ai-worker.js`.
+- An opt-in experimental adapter uses LiteRT-LM JS + Gemma 4 E2B WebGPU. The model file is stored only in the browser's origin-private OPFS directory (`ares-models`), never in the repository. Downloading requires an explicit user click, a network connection and sufficient storage.
+- The LiteRT-LM browser SDK is an early preview. Its web model/runtime compatibility and POCO performance must be verified before changing the default.
+- Model selection is local to the browser. The previous Qwen cache is preserved when the user selects Gemma; model switching unloads the active runtime first.
