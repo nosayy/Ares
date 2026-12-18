@@ -8,9 +8,10 @@ ARES is a free, Android-first, offline-first PWA built with HTML, CSS and native
 2. **Application orchestration** — `src/app.js`; navigation, local workspace workflows, explicit memory commands and model interaction.
 3. **Memory domain** — `src/memory.js`; deterministic Slovak command parsing, diacritic normalization and lightweight lexical relevance ranking, independently testable in Node.
 4. **Local persistence** — `src/storage.js`; IndexedDB schema version 3.
-5. **Inference adapters** — `src/local-ai.js`; Qwen2.5 1.5B Q4 through WebLLM in `src/ai-worker.js`, plus an opt-in experimental Gemma 4 E2B WebGPU adapter through LiteRT-LM.
-6. **Device diagnostics** — `src/device-capabilities.js` and `src/resource-monitor.js`; report browser-exposed capabilities and estimates without fabricating system-wide CPU/GPU usage.
-7. **Offline application shell** — `service-worker.js`; versioned cache for same-origin application assets.
+5. **Inference adapters** — `src/local-ai.js`; Gemma 4 E2B is the default main assistant via LiteRT-LM 0.21.0/WebGPU; Qwen2.5 1.5B Q4 remains the WebLLM worker-based fallback.
+6. **Gemma workspace tools** — `src/gemma-tools.js`; read-only, bounded search of local projects/notes/memories and local workspace counts, exposed through LiteRT-LM `AutoToolChat` with at most three tool rounds.
+7. **Device diagnostics** — `src/device-capabilities.js` and `src/resource-monitor.js`; report browser-exposed capabilities and estimates without fabricating system-wide CPU/GPU usage.
+8. **Offline application shell** — `service-worker.js`; versioned cache for same-origin application assets.
 
 ## Local data ownership
 IndexedDB is the source of truth for:
@@ -50,3 +51,14 @@ WebGPU availability does not guarantee acceptable performance, low heat or adequ
 
 ## Decision gate
 Keep Qwen as the default until actual-device tests compare cold start, time to first token, tokens/second, response quality in Slovak, memory pressure, stability, battery and heat. Do not select a model or promise NPU access from RAM specifications alone.
+
+
+## Main local assistant: Gemma 4 E2B
+- Default model selection migrates existing installations to Gemma once; a later explicit user selection of Qwen is preserved.
+- Model weights are the Hugging Face web artifact pinned to revision `73d35ec`, size `2,008,432,640` bytes, SHA-256 `3a08e8d94e23b814ae5414469c370c503813949acb8ceaa17e4ebf8a35af35b5`. The app currently verifies exact size and uses an immutable revision URL; it records but does not yet stream-verify the SHA-256 digest.
+- LiteRT-LM JS runtime is pinned to `0.21.0`; API uses `Engine.create({ model: File, maxNumTokens: 4096 })`, `AutoToolChat`, `sendMessageStream`, and `close()`.
+- Generation budget: max 384 output tokens, sampling temperature 0.3, top-p 0.9, top-k 40. Conversation context is rebuilt after six user turns using at most the last four user/assistant messages.
+- Read-only tools: `search_local_workspace` and `get_local_workspace_overview`. Tool execution is capped at three rounds; no file writes, code execution, publishing or network access are exposed to Gemma.
+- Local project context is retrieved by lexical search; this is not yet semantic/vector retrieval.
+- The web SDK is still an early preview and supports text-in/text-out on WebGPU. The runtime is CDN-loaded, so offline startup is not guaranteed. Actual POCO X7 Pro performance, memory pressure, thermal behavior and tool-call reliability must be measured on-device.
+- First-token and total generation latency are measured in the app. Browser APIs cannot reliably report device temperature or total system CPU/GPU utilization.
