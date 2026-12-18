@@ -15,7 +15,7 @@ import {
   readSessionCookie,
   renderOAuthCallbackHtml
 } from "./server/oauthHelpers.js";
-import { assertSafePublicUrl, extractReadableWebContent } from "./server/webSafety.js";
+import { assertSafePublicUrl, extractReadableWebContent, readResponseBodyLimited } from "./server/webSafety.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -561,42 +561,44 @@ app.post("/api/github/pull-request", requireOriginForMutation, requireGitHubSess
 
 app.post("/api/web/fetch", requireOriginForMutation, async (req, res) => {
   const rawUrl = String(req.body?.url || "").trim();
+  let controller;
+  let timeout;
   try {
     const safeUrl = await assertSafePublicUrl(rawUrl);
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10000);
-    let response;
-    try {
-      response = await fetch(safeUrl.href, {
+    controller = new AbortController();
+    timeout = setTimeout(() => controller.abort(), 10000);
+
+    let response = await fetch(safeUrl.href, {
+      signal: controller.signal,
+      redirect: "manual",
+      headers: {
+        "User-Agent": "ARES-Learning-Bot/1.0 (+https://github.com/nosayy/Ares)",
+        Accept: "text/html,text/plain,application/json,text/markdown;q=0.9"
+      }
+    });
+
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get("location");
+      await response.body?.cancel();
+      if (!location) throw new Error("Stránka presmerovala bez cieľovej adresy.");
+      const redirectUrl = await assertSafePublicUrl(new URL(location, safeUrl).href);
+      response = await fetch(redirectUrl.href, {
         signal: controller.signal,
-        redirect: "manual",
+        redirect: "error",
         headers: {
           "User-Agent": "ARES-Learning-Bot/1.0 (+https://github.com/nosayy/Ares)",
           Accept: "text/html,text/plain,application/json,text/markdown;q=0.9"
         }
       });
-    } finally {
-      clearTimeout(timeout);
     }
-    if (response.status >= 300 && response.status < 400) {
-      const location = response.headers.get("location");
-      if (!location) throw new Error("Stránka presmerovala bez cieľovej adresy.");
-      const redirectUrl = await assertSafePublicUrl(new URL(location, safeUrl).href);
-      response = await fetch(redirectUrl.href, {
-        redirect: "error",
-        headers: { "User-Agent": "ARES-Learning-Bot/1.0" }
-      });
-    }
+
     if (!response.ok) {
       res.status(400).json({ error: `Stránku sa nepodarilo načítať (HTTP ${response.status}).` });
       return;
     }
+
     const contentType = response.headers.get("content-type") || "text/plain";
-    const buffer = await response.arrayBuffer();
-    if (buffer.byteLength > 1500000) {
-      res.status(413).json({ error: "Stránka je príliš veľká na spracovanie (limit 1,5 MB)." });
-      return;
-    }
+    const buffer = await readResponseBodyLimited(response, 1500000);
     const rawText = new TextDecoder("utf-8", { fatal: false }).decode(buffer);
     const extracted = extractReadableWebContent(rawText, contentType, safeUrl.href);
     if (!extracted.content || extracted.content.length < 20) {
@@ -610,8 +612,10 @@ app.post("/api/web/fetch", requireOriginForMutation, async (req, res) => {
       content: extracted.content
     });
   } catch (error) {
-    const status = error?.name === "AbortError" ? 408 : 400;
+    const status = error?.statusCode === 413 ? 413 : error?.name === "AbortError" ? 408 : 400;
     res.status(status).json({ error: error?.message || "Načítanie stránky zlyhalo." });
+  } finally {
+    if (timeout) clearTimeout(timeout);
   }
 });
 
