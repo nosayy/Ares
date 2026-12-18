@@ -92,3 +92,7 @@
 
 .ai-stop-button{min-height:40px;padding:0 12px;border-color:#805d64;color:#f0b4b4;font-size:10px}
 .ai-stop-button[hidden]{display:none}
+
+
+.ai-evidence{display:block;margin:7px 0 2px 38px;color:#91a5b8;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+.ai-message.assistant .ai-evidence{border-left:2px solid #53677d;padding-left:9px}
