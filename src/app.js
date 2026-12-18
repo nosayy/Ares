@@ -522,6 +522,7 @@ document.addEventListener("click", async (event) => {
   if (action === "new-note") openEditor("notes");
   if (action === "new-memory") openEditor("memories");
   if (action === "save-experience") {
+    actionButton.disabled = true;
     try {
       const record = buildVerifiedExperience(actionButton.dataset.question, actionButton.dataset.answer, crypto.randomUUID());
       await saveRecord("experiences", record);
@@ -531,6 +532,7 @@ document.addEventListener("click", async (event) => {
       await renderSettings();
       showToast("Skúsenosť schválená a uložená lokálne. Gemma ju môže použiť pri ďalších úlohách.");
     } catch (error) {
+      actionButton.disabled = false;
       showToast("Skúsenosť sa nepodarilo uložiť: " + (error?.message || String(error)));
     }
   }
