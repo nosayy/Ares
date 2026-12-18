@@ -3,8 +3,8 @@ import { inspectDeviceCapabilities } from "./device-capabilities.js";
 import { loadLocalModel, generateLocalReply, getLocalModelStatus, checkLocalModelCache } from "./local-ai.js";
 
 const $ = (selector) => document.querySelector(selector);
-const views = ["studio", "projects", "notes", "ai", "settings"];
-const viewTitles = { studio: "Prehľad", projects: "Projekty", notes: "Poznámky", ai: "Lokálna AI", settings: "Nastavenia" };
+const views = ["chat", "projects", "notes", "ai", "settings"];
+const viewTitles = { chat: "Chat", projects: "Projekty", notes: "Poznámky", ai: "AI model", settings: "Nastavenia" };
 let editorType = "projects";
 let toastTimer;
 const AI_SYSTEM_PROMPT = "Si ARES, lokálny AI asistent pre vývoj hier. Odpovedaj vždy po slovensky. Najprv pochop presnú otázku a odpovedz priamo k nej; neodbiehaj k nesúvisiacim témam. Ak niečo nevieš alebo si nie si istý, povedz to otvorene a nevymýšľaj fakty, názvy súborov ani výsledky testov. Pri technických úlohách postupuj po malých overiteľných krokoch, rozlišuj fakty od návrhov a stručne vysvetli dôvod. Nepredstieraj prístup k súborom, internetu ani nástrojom. Zatiaľ nemáš prístup k súborom projektu ani k nástrojom. Uprednostni presnú, krátku a užitočnú odpoveď pred dlhým všeobecným textom.";
@@ -33,7 +33,7 @@ function navigate(view) {
   });
   $("#page-title").textContent = viewTitles[view];
   $("#sidebar").classList.remove("open");
-  if (view === "projects" || view === "studio") renderProjects();
+  if (view === "projects") renderProjects();
   if (view === "notes") renderNotes();
   if (view === "settings") renderSettings();
   if (view === "ai") { refreshAIState(); checkAIModelCache(); }
@@ -177,6 +177,13 @@ function refreshAIState() {
           : "Stiahnuť a spustiť AI";
   $("#ai-prompt").disabled = !ready || aiBusy;
   $("#ai-send").disabled = !ready || aiBusy;
+  const gate = $("#chat-model-gate");
+  if (gate) {
+    $("#chat-model-title").textContent = ready ? "ARES je pripravený" : aiBusy ? "ARES načítava model…" : aiCacheStatus.checking ? "Kontrolujem uložený model…" : aiCacheStatus.cached ? "Model je uložený – pripravujem ho" : "Lokálny model ešte nie je spustený";
+    $("#chat-model-detail").textContent = ready ? "Model beží v tomto zariadení. Môžeš písať." : aiCacheStatus.cached ? "Model už máš v zariadení. Spusti ho v časti AI model; nebude potrebné znova sťahovať celé váhy." : aiCacheStatus.error ? "Kontrola cache zlyhala. Otvor AI model a skús spustenie." : "Prvé spustenie vyžaduje stiahnutie modelu. Potom sa bude načítavať z lokálnej cache.";
+    $("#chat-model-dot").style.background = ready ? "var(--green)" : "var(--amber)";
+    gate.classList.toggle("is-ready", ready);
+  }
 }
 
 async function checkAIModelCache() {
@@ -212,6 +219,8 @@ async function startLocalAI() {
     aiCacheStatus = { checking: false, cached: true, error: null, modelId: getLocalModelStatus().modelId };
     appendAIMessage("assistant", "Som spustený lokálne v tvojom zariadení. Môžeme začať.");
     showToast("Lokálna AI bola úspešne spustená.");
+    navigate("chat");
+    $("#ai-prompt").focus();
   } catch (error) {
     const detail = error?.message || String(error);
     $("#ai-progress-text").textContent = `Nepodarilo sa: ${detail}`;
@@ -320,6 +329,13 @@ async function start() {
   await registerOfflineSupport();
   try {
     await Promise.all([renderProjects(), renderNotes(), renderSettings()]);
+    await checkAIModelCache();
+    if (aiCacheStatus.cached && !getLocalModelStatus().ready) {
+      startLocalAI().catch((error) => {
+        console.error("ARES cached model auto-start failed:", error);
+        showToast("Automatické spustenie AI zlyhalo. Skús ho spustiť v časti AI model.");
+      });
+    }
   } catch (error) {
     showToast(`Lokálne úložisko nie je dostupné: ${error.message}`);
   }
