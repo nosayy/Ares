@@ -30,7 +30,7 @@ const css = readFileSync(path.resolve(root, "styles.css"), "utf8");
 assert.ok(!/@import\s+url\(["']https?:/i.test(css), "Offline shell must not require remote font imports");
 
 const serviceWorker = readFileSync(path.resolve(root, "service-worker.js"), "utf8");
-assert.ok(serviceWorker.includes('const CACHE_NAME = "ares-shell-v12"'), "Resource monitor changes must invalidate the previous cached app shell");
+assert.ok(serviceWorker.includes('const CACHE_NAME = "ares-shell-v13"'), "Resource monitor changes must invalidate the previous cached app shell");
 assert.ok(serviceWorker.includes('"./src/resource-monitor.js"'), "Offline app shell must cache the resource monitor module");
 
 const htmlSource = readFileSync(path.resolve(root, "index.html"), "utf8");
@@ -50,6 +50,11 @@ assert.ok(localAI.includes("max_tokens: 192"), "Local AI generation must use a c
 assert.ok(localAI.includes("CreateWebWorkerMLCEngine"), "Local AI inference must run in a dedicated worker to keep the UI responsive");
 assert.ok(localAI.includes("hasModelInCache"), "Local AI must check the persistent model cache");
 assert.ok(localAI.includes("checkLocalModelCache"), "Local AI must expose a cache status check");
+assert.ok(localAI.includes("@litert-lm/core@0.18.0"), "Experimental Gemma path must pin the LiteRT-LM web runtime");
+assert.ok(localAI.includes("GEMMA_SIZE = 2008432640"), "Gemma web model must validate the expected file size");
+assert.ok(localAI.includes("navigator.storage.getDirectory"), "Gemma model must be stored in origin-private storage");
+assert.ok(localAI.includes("sendMessageStreaming"), "Gemma replies must use the LiteRT-LM streaming API");
+assert.ok(htmlSource.includes('id="ai-model-select"') && htmlSource.includes("Gemma 4 E2B"), "AI model screen must expose the experimental model choice");
 assert.ok(htmlSource.includes('id="view-chat"') && htmlSource.includes('id="ai-chat-form"'), "PWA must open with a dedicated chat-first screen");
 assert.ok(appSource.includes('const views = ["chat"'), "Chat must be the primary navigation view");
 assert.ok(appSource.includes('if (syncState) syncState.textContent'), "Network updates must tolerate the removed optional sync-state element");
