@@ -8,7 +8,7 @@ ARES is a free, Android-first, offline-first PWA built with HTML, CSS and native
 2. **Application orchestration** — `src/app.js`; navigation, local workspace workflows, explicit memory commands, chat persistence and model interaction.
 3. **Agent routing and workflows** — `src/agent-core.js`; deterministic task classification plus task-specific internal workflows for general chat, workspace recall, debugging, coding, game design, visual design and planning. Workflows define evidence, implementation and verification steps while preserving the original request.
 4. **Memory domain** — `src/memory.js`; deterministic Slovak command parsing, diacritic normalization and lightweight lexical relevance ranking, independently testable in Node.
-5. **Local persistence** — `src/storage.js`; IndexedDB schema version 4, including a separate store for user-approved learning experiences.
+5. **Local persistence** — `src/storage.js`; IndexedDB schema version 5, including separate stores for user-approved learning experiences, code proposals, working copies and source revisions.
 6. **Inference adapters** — `src/local-ai.js`; Gemma 4 E2B is the default main assistant via LiteRT-LM 0.21.0/WebGPU; Qwen2.5 1.5B Q4 remains the WebLLM worker-based fallback.
 7. **Gemma tools** — `src/gemma-tools.js` provides bounded read-only workspace search/counts; `src/code-tools.js` provides an allowlisted source listing/reader and a patch-proposal tool. LiteRT-LM `AutoToolChat` is capped at three tool rounds.
 8. **Device diagnostics** — `src/device-capabilities.js` and `src/resource-monitor.js`; report browser-exposed capabilities and estimates without fabricating system-wide CPU/GPU usage.
@@ -20,6 +20,7 @@ IndexedDB is the source of truth for:
 - `notes` — user-created notes.
 - `memories` — user-controlled long-term memory records.
 - `ai-conversations` — the most recent eight user/assistant messages.
+- `code-proposals`, `code-files` and `code-revisions` — pending patches, user-approved local source copies and their previous revisions.
 
 The v3 schema adds the `memories` store without deleting existing project, note or conversation stores. Memory records are created from the user's explicit “Zapamätaj si…” chat command or through the memory editor. They can be edited or deleted. Clearing chat history does not delete long-term memories.
 
