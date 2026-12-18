@@ -281,9 +281,12 @@ async function sendAIMessage(event) {
 
 function updateNetworkState() {
   const online = navigator.onLine;
-  $("#network-label").textContent = online ? "Pripojenie dostupné" : "Offline režim";
-  $("#network-dot").style.background = online ? "var(--green)" : "var(--amber)";
-  $("#sync-state").textContent = online ? "Lokálne dáta · internet dostupný" : "Pracuješ bez internetu";
+  const networkLabel = $("#network-label");
+  const networkDot = $("#network-dot");
+  const syncState = $("#sync-state");
+  if (networkLabel) networkLabel.textContent = online ? "Pripojenie dostupné" : "Offline režim";
+  if (networkDot) networkDot.style.background = online ? "var(--green)" : "var(--amber)";
+  if (syncState) syncState.textContent = online ? "Lokálne dáta · internet dostupný" : "Pracuješ bez internetu";
 }
 
 // Bind navigation directly to each button. This also covers controls inside
