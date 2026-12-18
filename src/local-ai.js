@@ -114,10 +114,11 @@ export async function generateLocalReply(messages, onToken = () => {}) {
   try {
     const chunks = await engine.chat.completions.create({
       messages,
-      temperature: 0.6,
-      max_tokens: 384,
-      stream: true,
-      stream_options: { include_usage: true }
+      temperature: 0.25,
+      top_p: 0.85,
+      repetition_penalty: 1.08,
+      max_tokens: 192,
+      stream: true
     });
     let answer = "";
     for await (const chunk of chunks) {
