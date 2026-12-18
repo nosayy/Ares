@@ -21,7 +21,7 @@ export function extractExplicitMemory(prompt) {
 }
 
 function termMatches(text, term) {
-  const words = String(text || "").match(/[\\p{L}\\p{N}]{3,}/gu) || [];
+  const words = String(text || "").match(/[\p{L}\p{N}]{3,}/gu) || [];
   return words.some((word) =>
     word.includes(term) ||
     term.includes(word) ||
