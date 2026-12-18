@@ -37,9 +37,11 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 - [x] Improve model initialization errors so the failing stage and browser/runtime message are visible.
 - [x] Add local chat with streaming responses and Slovak game-development system guidance.
 - [x] Keep AI disabled until WebGPU and the model runtime initialize successfully.
+- [x] Check WebLLM persistent cache for the device-compatible model variant before startup; show a dedicated launch action when model weights are already stored.
+- [x] Allow cached-model startup while offline, subject to browser availability of the WebLLM runtime and small support files.
 
 ## Next priorities
-1. **Verify on POCO X7 Pro:** run diagnostics, download the model, send a test prompt, record load time, tokens/sec, memory pressure, heat and stability. The first download attempt failed; the code now selects a GPU-compatible Q4 variant and exposes detailed errors.
+1. **Verify on POCO X7 Pro:** finish the current model download, reopen ARES, confirm the cache check detects the same GPU-compatible Q4 variant, launch without a second full download, send a test prompt, and record load time, tokens/sec, memory pressure, heat and stability.
 2. **Offline verification:** confirm runtime and model can be reloaded after airplane-mode restart; bundle runtime locally if CDN import prevents reliable offline startup.
 3. **Model comparison:** compare 1.5B with a larger 3B/4B-class candidate only after measuring the first model.
 3. **Agent foundation:** define tool permissions, project workspace boundaries, resumable task state and evidence journal.
@@ -48,7 +50,7 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 
 ## Critical blockers and limitations
 - The PWA shell is deployed on GitHub Pages; actual Android installation and offline behavior still require device verification.
-- The first local AI runtime is integrated but has not yet been verified on the target phone. A startup crash caused by binding a missing optional diagnostics button has been fixed; the app shell cache was version-bumped so installed clients fetch the corrected script. No agent executor, game editor, GitHub integration, cloud sync or APK build pipeline exists yet.
+- The local AI runtime and persistent model-cache detection are integrated but have not yet been verified on the target phone. The cache check confirms the large model-weight cache; WebLLM may still need small runtime/config/tokenizer files. A startup crash caused by binding a missing optional diagnostics button has been fixed; the app shell cache was version-bumped so installed clients fetch the corrected script. No agent executor, game editor, GitHub integration, cloud sync or APK build pipeline exists yet.
 - 12 GB RAM does not guarantee a model will fit or run acceptably.
 - Browser storage can be cleared; backup/export is required before relying on ARES for important work.
 - Never place tokens, credentials or model binaries in the public repository.
@@ -57,7 +59,7 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 - Repository files and commits: confirmed through GitHub.
 - Automated Node 24 syntax check: passed in GitHub Actions.
 - The Node 24 syntax and smoke-check workflow passed for the previous AI integration commit; the latest adaptive-model change requires a fresh workflow run.
-- Android install/offline behavior and local storage: not tested on POCO X7 Pro.
+- Android install/offline behavior, model-cache detection and local storage: not yet verified on POCO X7 Pro.
 - Local model performance: not tested on POCO X7 Pro; Qwen2.5 1.5B Q4 is the first test candidate.
 
 ## Architecture notes
