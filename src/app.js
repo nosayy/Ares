@@ -5,17 +5,19 @@ import { initResourceMonitor, updateResourceAIState } from "./resource-monitor.j
 import { extractExplicitMemory, rankRelevantRecords } from "./memory.js";
 import { buildVerifiedExperience, buildVerifiedCorrection } from "./learning.js";
 import { createGemmaTools } from "./gemma-tools.js";
+import { createGemmaCodeTools } from "./code-tools.js";
+import { EDITABLE_ARES_FILES, applyCodePatch } from "./code-workspace.js";
 import { classifyAgentTask, buildAgentTurnPrompt } from "./agent-core.js";
 
 const $ = (selector) => document.querySelector(selector);
-const views = ["chat", "projects", "notes", "memories", "ai", "settings"];
-const viewTitles = { chat: "Chat", projects: "Projekty", notes: "Poznámky", memories: "Pamäť", ai: "AI model", settings: "Nastavenia" };
+const views = ["chat", "projects", "notes", "memories", "code", "ai", "settings"];
+const viewTitles = { chat: "Chat", projects: "Projekty", notes: "Poznámky", memories: "Pamäť", code: "Kód ARES", ai: "AI model", settings: "Nastavenia" };
 let editorType = "projects";
 let editingRecordId = null;
 let editingCreatedAt = null;
 let storagePersistencePromise = null;
 let toastTimer;
-const AI_SYSTEM_PROMPT = "Si Gemma, hlavný lokálny asistent ARES pre vývoj hier. Vždy odpovedaj po slovensky, prirodzene, jasne a priamo. Najprv odpovedz na skutočnú otázku používateľa; nevymýšľaj si súvislosti ani neodbiehaj. Pri zložitej úlohe navrhni krátky plán a potom postupuj po overiteľných krokoch. Rozlišuj potvrdené fakty, odhady a návrhy. Nikdy netvrď, že si otvorila alebo upravila súbor, spustila test, použila internet alebo vykonala akciu, ak to ARES skutočne neurobil. Máš prístup k lokálnym projektom, poznámkam, výslovne uloženým spomienkam a používateľom schváleným skúsenostiam. Schválené skúsenosti používaj ako príklady, nie ako automaticky platné fakty; vždy posúď ich vhodnosť pre aktuálnu úlohu. Ak otázka závisí od týchto údajov, použi nástroj search_local_workspace; pri otázke na počty záznamov použi get_local_workspace_overview. Nástroje sú iba na čítanie. Nikdy nevydávaj chýbajúce údaje za fakty. Ak si záznamy odporujú alebo nestačia, povedz to. Nežiadaj používateľa opakovane o údaje, ktoré už máš v aktuálnom kontexte. Uprednostni užitočnú odpoveď pred zbytočne dlhým vysvetľovaním.";
+const AI_SYSTEM_PROMPT = "Si Gemma, hlavný lokálny asistent ARES pre vývoj hier. Vždy odpovedaj po slovensky, prirodzene, jasne a priamo. Najprv odpovedz na skutočnú otázku používateľa; nevymýšľaj si súvislosti ani neodbiehaj. Pri zložitej úlohe navrhni krátky plán a potom postupuj po overiteľných krokoch. Rozlišuj potvrdené fakty, odhady a návrhy. Nikdy netvrď, že si otvorila alebo upravila súbor, spustila test, použila internet alebo vykonala akciu, ak to ARES skutočne neurobil. Máš prístup k lokálnym projektom, poznámkam, výslovne uloženým spomienkam a používateľom schváleným skúsenostiam. Schválené skúsenosti používaj ako príklady, nie ako automaticky platné fakty; vždy posúď ich vhodnosť pre aktuálnu úlohu. Ak otázka závisí od týchto údajov, použi nástroj search_local_workspace; pri otázke na počty záznamov použi get_local_workspace_overview. Pri požiadavke na kontrolu vlastného kódu použi list_ares_source_files a read_ares_source_file. Pred návrhom opravy si prečítaj presný súbor a použi propose_ares_code_patch s malou jednoznačnou zmenou. Návrh je iba čakajúci na schválenie používateľa; nikdy netvrď, že je aplikovaný. Neobchádzaj zoznam povolených súborov ani bezpečnostné hranice. Nespúšťaj ani nevymýšľaj výsledky testov. Nikdy nevydávaj chýbajúce údaje za fakty. Ak si záznamy odporujú alebo nestačia, povedz to. Nežiadaj používateľa opakovane o údaje, ktoré už máš v aktuálnom kontexte. Uprednostni užitočnú odpoveď pred zbytočne dlhým vysvetľovaním.";
 let aiHistory = [{ role: "system", content: AI_SYSTEM_PROMPT }];
 let projectSearchTimer = null;
 let noteSearchTimer = null;
@@ -24,7 +26,16 @@ let aiCanCancel = false;
 let aiCacheStatus = { checking: false, cached: null, error: null, modelId: null };
 let aiCacheCheckPromise = null;
 let selectedModelKey = getSelectedModelKey();
-setGemmaTools(createGemmaTools({ listRecords, getWorkspaceCounts }));
+async function fetchAresSourceFile(path) {
+  const response = await fetch("./" + path, { cache: "no-store" });
+  if (!response.ok) throw new Error("Zdrojový súbor sa nepodarilo načítať (HTTP " + response.status + ").");
+  return response.text();
+}
+
+setGemmaTools([
+  ...createGemmaTools({ listRecords, getWorkspaceCounts }),
+  ...createGemmaCodeTools({ listRecords, saveRecord, fetchSource: fetchAresSourceFile })
+]);
 
 function showToast(message) {
   const toast = $("#toast");
@@ -47,6 +58,7 @@ function navigate(view) {
   if (view === "projects") renderProjects();
   if (view === "notes") renderNotes();
   if (view === "memories") renderMemories();
+  if (view === "code") renderCodeLab();
   if (view === "settings") renderSettings();
   if (view === "ai") { refreshAIState(); checkAIModelCache(); }
 }
@@ -101,6 +113,66 @@ async function renderMemories() {
   </article>`).join("") || '<div class="empty-state">Zatiaľ tu nie sú overené skúsenosti. Po dobrej odpovedi ju môžeš schváliť priamo v chate.</div>';
 }
 
+
+async function renderCodeLab() {
+  const [proposals, workingFiles] = await Promise.all([listRecords("code-proposals"), listRecords("code-files")]);
+  const workingByPath = new Map(workingFiles.map((file) => [file.path, file]));
+  const fileList = $("#code-source-files");
+  if (fileList) {
+    fileList.innerHTML = EDITABLE_ARES_FILES.map((file) => {
+      const working = workingByPath.get(file.path);
+      return `<article class="code-file-row"><div><strong>${escapeHTML(file.path)}</strong><small>${escapeHTML(file.purpose)}</small></div><span class="code-file-state">${working ? "LOKÁLNA ÚPRAVA" : "PÔVODNÝ ZDROJ"}</span>${working ? `<button class="text-button" type="button" data-action="download-code-file" data-path="${escapeHTML(file.path)}">Stiahnuť</button>` : ""}</article>`;
+    }).join("");
+  }
+  const proposalHost = $("#code-proposals");
+  if (!proposalHost) return;
+  const ordered = proposals.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  proposalHost.innerHTML = ordered.map((proposal) => {
+    const status = proposal.status === "pending" ? "ČAKÁ NA SCHVÁLENIE" : proposal.status === "applied" ? "ULOŽENÉ V PRACOVNEJ KÓPII" : "ZAMIETNUTÉ";
+    const actions = proposal.status === "pending"
+      ? `<button class="primary-button" type="button" data-action="approve-code-proposal" data-id="${escapeHTML(proposal.id)}">Schváliť úpravu</button><button class="text-button danger-text" type="button" data-action="reject-code-proposal" data-id="${escapeHTML(proposal.id)}">Zamietnuť</button>`
+      : proposal.status === "applied"
+        ? `<button class="secondary-button" type="button" data-action="download-code-file" data-path="${escapeHTML(proposal.path)}">Stiahnuť upravený súbor</button>`
+        : "";
+    return `<article class="code-proposal-card"><div class="code-proposal-top"><span class="code-file-state">${status}</span><small>${escapeHTML(proposal.path)}</small></div><h3>${escapeHTML(proposal.summary)}</h3><details><summary>Ukážka navrhovanej zmeny</summary><div class="code-diff-label">PÔVODNÝ ÚSEK</div><pre class="code-diff before">${escapeHTML(proposal.oldText)}</pre><div class="code-diff-label">NOVÝ ÚSEK</div><pre class="code-diff after">${escapeHTML(proposal.newText)}</pre></details><div class="code-proposal-actions">${actions}</div></article>`;
+  }).join("") || '<div class="empty-state">Gemma zatiaľ nenavrhla žiadne zmeny. V chate ju môžeš požiadať, aby skontrolovala vlastný kód ARES.</div>';
+}
+
+async function approveCodeProposal(id) {
+  const proposal = (await listRecords("code-proposals")).find((item) => item.id === id);
+  if (!proposal || proposal.status !== "pending") throw new Error("Návrh už nie je čakajúci na schválenie.");
+  const working = (await listRecords("code-files")).find((item) => item.path === proposal.path);
+  const currentSource = working?.content ?? await fetchAresSourceFile(proposal.path);
+  const updatedSource = applyCodePatch(currentSource, proposal);
+  const now = Date.now();
+  await saveRecord("code-revisions", {
+    id: crypto.randomUUID(), title: proposal.path, path: proposal.path,
+    content: currentSource, proposalId: proposal.id, createdAt: now, updatedAt: now
+  });
+  await saveRecord("code-files", {
+    id: proposal.path, title: proposal.path, path: proposal.path,
+    content: updatedSource, source: "user-approved-local-working-copy",
+    updatedAt: now, createdAt: working?.createdAt || now
+  });
+  await saveRecord("code-proposals", { ...proposal, status: "applied", appliedAt: now, updatedAt: now });
+  await renderCodeLab();
+  showToast("Úprava schválená v lokálnej pracovnej kópii. Bežiaca aplikácia sa nezmenila.");
+}
+
+async function downloadCodeFile(path) {
+  const working = (await listRecords("code-files")).find((item) => item.path === path);
+  if (!working || typeof working.content !== "string") throw new Error("Lokálna upravená verzia sa nenašla.");
+  const blob = new Blob([working.content], { type: "text/javascript;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = path.replaceAll("/", "_");
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast("Pripravil som upravený súbor na stiahnutie.");
+}
 
 async function getStoragePersistenceStatus() {
   if (!storagePersistencePromise) storagePersistencePromise = requestPersistentStorage();
@@ -602,6 +674,23 @@ document.addEventListener("click", async (event) => {
   if (action === "new-project") openEditor("projects");
   if (action === "new-note") openEditor("notes");
   if (action === "new-memory") openEditor("memories");
+  if (action === "approve-code-proposal") {
+    actionButton.disabled = true;
+    try { await approveCodeProposal(actionButton.dataset.id); }
+    catch (error) { actionButton.disabled = false; showToast("Úpravu sa nepodarilo schváliť: " + (error?.message || String(error))); }
+  }
+  if (action === "reject-code-proposal") {
+    try {
+      const proposal = (await listRecords("code-proposals")).find((item) => item.id === actionButton.dataset.id);
+      if (proposal?.status === "pending") await saveRecord("code-proposals", { ...proposal, status: "rejected", updatedAt: Date.now() });
+      await renderCodeLab();
+      showToast("Návrh Gemmy bol zamietnutý.");
+    } catch (error) { showToast("Návrh sa nepodarilo zamietnuť: " + (error?.message || String(error))); }
+  }
+  if (action === "download-code-file") {
+    try { await downloadCodeFile(actionButton.dataset.path); }
+    catch (error) { showToast("Súbor sa nepodarilo stiahnuť: " + (error?.message || String(error))); }
+  }
   if (action === "correct-experience") openCorrectionEditor(actionButton);
   if (action === "save-experience") {
     actionButton.disabled = true;
