@@ -2,7 +2,6 @@ let aiState = { ready: false, loading: false, generating: false };
 let gpuInfo = null;
 let gpuAvailable = false;
 let pageMemoryBytes = null;
-let pageMemorySource = null;
 let memorySampleInFlight = false;
 
 function formatMegabytes(bytes) {
@@ -68,7 +67,6 @@ async function samplePageMemory() {
     const result = await performance.measureUserAgentSpecificMemory();
     if (Number.isFinite(result?.bytes)) {
       pageMemoryBytes = result.bytes;
-      pageMemorySource = "page";
     }
   } catch {
     // This optional browser API can be blocked by browser privacy or isolation policy.
