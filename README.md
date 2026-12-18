@@ -8,8 +8,10 @@ ARES is a free, Android-first game-development workspace designed to keep user d
 - User-controlled long-term memory: write **„Zapamätaj si, že…“** in chat or add a memory manually; edit and delete records in the Memory view.
 - Lightweight local retrieval adds up to four relevant memory/project/note excerpts to a prompt.
 - Offline application-shell caching with a service worker.
-- Qwen2.5 1.5B Q4 through WebLLM in a dedicated worker remains the default model.
-- Experimental Gemma 4 E2B WebGPU adapter through LiteRT-LM is opt-in; its model artifact is stored locally in OPFS.
+- Gemma 4 E2B through LiteRT-LM 0.21.0/WebGPU is the main assistant and default model; its 2.01 GB web artifact is pinned to a verified Hugging Face revision and stored in OPFS.
+- Gemma has two bounded, read-only local tools for searching projects/notes/memories and counting workspace records. Tool rounds are capped at three.
+- Qwen2.5 1.5B Q4 through WebLLM in a dedicated worker remains the selectable fallback model.
+- Gemma uses a 4,096-token engine context, a 384-token response budget, six-turn conversation resets and reports first-token/total response latency.
 - Node 24 syntax and smoke validation through GitHub Actions.
 
 ## Open the app
