@@ -37,3 +37,12 @@ Before agent tools can edit user game projects or run generated code, define:
 
 ## Current scope
 The PWA stores projects, notes, user-controlled memories, approved learning examples and a bounded recent chat locally. It also stores pending code proposals, approved working copies and prior source revisions in IndexedDB. Gemma 4 E2B is the default local model through the early-preview LiteRT-LM Web adapter; Qwen2.5 1.5B remains a fallback through WebLLM. Both runtimes are currently imported from CDNs; do not claim guaranteed offline model startup. Gemma can propose constrained source patches, but cannot execute code, change the live app or deploy.
+
+
+## Optional backend deployment
+
+- The static GitHub Pages build does not run `server.js`. The optional Express backend must be deployed as a separate Node.js web service or served together with the frontend from that service.
+- The supplied Render Blueprint keeps `APP_URL`, `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` unset in source control; the operator must configure them in the hosting dashboard.
+- Never paste OAuth client secrets into `render.yaml`, JavaScript, Git commits or chat.
+- The current backend keeps OAuth state and access-token sessions in process memory. Restarts invalidate sessions; do not treat this as durable session storage.
+- The `/health` route reports process readiness only, not full dependency health or successful GitHub authentication.
