@@ -1,12 +1,26 @@
-# ARES security boundaries (initial)
+# ARES security and privacy boundaries
 
 ## Non-negotiable rules
-- No mandatory paid API, server, subscription or cloud inference.
-- Never commit API keys, GitHub tokens, passwords, model binaries or private user project data.
+- No mandatory paid API, hosted inference server, subscription or cloud sync.
+- Never commit API keys, GitHub tokens, passwords, private user project data or model binaries.
 - Browser code is public. Any future credential-bearing integration must use an appropriate authorization flow and must not embed secrets in JavaScript or repository files.
-- Keep local projects and notes in browser-managed IndexedDB. Do not send them anywhere without a clear user action and visible explanation.
-- Treat imported project files, repository contents and model outputs as untrusted input.
-- Do not execute generated code automatically with unrestricted access to the user's data or credentials.
+- Projects, notes, explicit memories and recent chat history remain in browser-managed IndexedDB. They are not sent to a remote service by the current application code.
+- Treat imported project files, repository contents, memory text and model outputs as untrusted input.
+- Never execute generated code automatically with unrestricted access to user data or credentials.
+- Escape user-controlled text before inserting it into HTML. Prefer DOM text nodes for chat messages.
+
+## Memory consent and control
+- ARES saves a long-term memory only when the user explicitly uses the “Zapamätaj si…” command or manually creates a memory record.
+- Memory text is stored as supplied by the user; the application does not silently infer personal facts from ordinary conversation.
+- The memory view allows individual records to be edited and deleted.
+- Clearing chat history is separate from deleting long-term memories.
+- Retrieved memories are context, not proof. If two records conflict, the assistant must identify the conflict and ask rather than invent a resolution.
+- Do not encourage storing passwords, access tokens, financial credentials or other secrets in memory.
+
+## Browser storage
+- ARES requests persistent browser storage when the Storage API is available. The browser may deny the request.
+- Persistent storage is not a backup and does not protect against explicit site-data deletion, uninstall, device loss or all browser/OS failure modes.
+- Export/backup and restore must be implemented and tested before ARES is trusted as the only copy of important work.
 
 ## Planned agent sandbox
 Before agent tools can edit or run projects, define:
@@ -16,8 +30,5 @@ Before agent tools can edit or run projects, define:
 - A task journal with checkpoints, cancellation and recovery.
 - An auditable record of file changes and test evidence.
 
-## Data-loss warning
-Browser storage may be cleared by the user, browser cleanup, OS policy or storage pressure. Export/backup and restore must be implemented and tested before ARES is trusted as the only copy of important work.
-
 ## Current scope
-The initial PWA stores projects and notes locally. It does not access GitHub, external APIs, device files or a local language model.
+The PWA stores projects, notes, user-controlled memories and a bounded recent chat locally. The local language model is loaded through WebLLM or the experimental LiteRT-LM Web adapter. The model runtimes are currently imported from CDNs; do not claim guaranteed offline model startup. ARES has no agent file-editing or code-execution tools.
