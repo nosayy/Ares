@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10151d">
+  <meta name="description" content="ARES — bezplatné mobilné AI štúdio na vývoj hier.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/ares-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <title>ARES — Game Studio</title>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="./" aria-label="ARES domov">
+        <span class="brand-mark">A</span>
+        <span><strong>ARES</strong><small>GAME STUDIO</small></span>
+      </a>
+      <div class="workspace-label">PRACOVNÝ PRIESTOR</div>
+      <nav class="main-nav" aria-label="Hlavná navigácia">
+        <button class="nav-item active" data-view="studio"><span class="nav-icon">⌂</span> Prehľad</button>
+        <button class="nav-item" data-view="projects"><span class="nav-icon">▦</span> Projekty</button>
+        <button class="nav-item" data-view="notes"><span class="nav-icon">▤</span> Poznámky</button>
+        <button class="nav-item" data-view="ai"><span class="nav-icon">✳</span> Lokálna AI <span class="nav-tag">TEST</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="offline-card"><span class="status-dot"></span><div><strong>Lokálny priestor</strong><small id="sync-state">Dáta zostávajú v zariadení</small></div></div>
+        <button class="nav-item" data-view="settings"><span class="nav-icon">⚙</span> Zariadenie a nastavenia</button>
+        <div class="sidebar-foot">ARES · 0 € CORE</div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <button class="icon-button mobile-menu" id="menu-toggle" aria-label="Otvoriť menu">☰</button>
+        <div class="breadcrumb"><span>ARES</span><i>/</i><strong id="page-title">Prehľad</strong></div>
+        <div class="topbar-right"><span class="connection"><span class="status-dot" id="network-dot"></span><span id="network-label">Kontrolujem pripojenie…</span></span><button class="avatar" aria-label="ARES">A</button></div>
+      </header>
+
+      <section class="view active" id="view-studio">
+        <div class="welcome-row">
+          <div><div class="eyebrow">TVOJE OSOBNÉ VÝVOJOVÉ ŠTÚDIO</div><h1>Vitaj v <span>ARES.</span></h1><p class="lead">Od prvého nápadu až po hotovú hru. Všetko na jednom mieste.</p></div>
+          <div class="hero-orbit" aria-hidden="true"><div class="orbit-ring"></div><div class="orbit-core">A</div><span class="orbit-point"></span></div>
+        </div>
+        <div class="notice"><span class="notice-icon">◆</span><div><strong>Offline pracovný priestor je pripravený.</strong><p>Projekty a poznámky sa ukladajú priamo v tomto zariadení. Lokálny AI model ešte len otestujeme na tvojom POCO X7 Pro.</p></div></div>
+        <div class="section-heading"><div><div class="eyebrow">RÝCHLY ŠTART</div><h2>Čo chceš vytvoriť?</h2></div></div>
+        <div class="action-grid">
+          <button class="action-card" data-action="new-project"><span class="action-symbol purple">＋</span><strong>Nový herný projekt</strong><small>Vytvor priestor pre novú hru.</small><span class="card-arrow">↗</span></button>
+          <button class="action-card" data-action="new-note"><span class="action-symbol blue">✎</span><strong>Zapísať nápad</strong><small>Ulož mechaniku, príbeh alebo koncept.</small><span class="card-arrow">↗</span></button>
+          <button class="action-card" data-view="ai"><span class="action-symbol amber">✳</span><strong>Otestovať lokálnu AI</strong><small>Skontroluj možnosti svojho zariadenia.</small><span class="card-arrow">↗</span></button>
+        </div>
+        <div class="section-heading spaced"><div><div class="eyebrow">TVOJA PRÁCA</div><h2>Nedávne projekty</h2></div><button class="text-button" data-view="projects">Všetky projekty →</button></div>
+        <div id="recent-projects" class="project-list"><div class="empty-state compact">Zatiaľ tu nemáš žiadny projekt. Začni vytvorením prvého.</div></div>
+        <div class="footer-note">ARES je navrhnutý ako lokálne-first štúdio. Internetové funkcie sa aktivujú až po bezpečnom pripojení.</div>
+      </section>
+
+      <section class="view" id="view-projects">
+        <div class="page-intro"><div class="eyebrow">TVOJE HRY</div><h1>Projekty</h1><p>Každá hra má vlastný priestor, poznámky a neskôr aj vývojový plán.</p></div>
+        <div class="toolbar"><div class="search-wrap"><span>⌕</span><input id="project-search" type="search" placeholder="Hľadať projekt…" aria-label="Hľadať projekt"></div><button class="primary-button" data-action="new-project">＋ Nový projekt</button></div>
+        <div id="all-projects" class="project-grid"></div>
+      </section>
+
+      <section class="view" id="view-notes">
+        <div class="page-intro"><div class="eyebrow">MYŠLIENKY A KONCEPTY</div><h1>Poznámky</h1><p>Ukladaj si nápady aj vtedy, keď si offline.</p></div>
+        <div class="toolbar"><div class="search-wrap"><span>⌕</span><input id="note-search" type="search" placeholder="Hľadať v poznámkach…" aria-label="Hľadať poznámku"></div><button class="primary-button" data-action="new-note">＋ Nová poznámka</button></div>
+        <div id="notes-list" class="notes-grid"></div>
+      </section>
+
+      <section class="view" id="view-ai">
+        <div class="page-intro"><div class="eyebrow">LOKÁLNE SPRACOVANIE</div><h1>Lokálna AI</h1><p>Najprv zmeriame reálne možnosti zariadenia. Bez sťahovania modelu a bez platených služieb.</p></div>
+        <div class="ai-status-panel"><div class="ai-emblem">✳</div><div class="ai-status-copy"><span class="pill pending">PRIPRAVUJE SA</span><h2>Test kompatibility zariadenia</h2><p>ARES zatiaľ nemá pripojený jazykový model. Táto diagnostika overí dostupné rozhrania; sama osebe nepotvrdzuje, že sa na telefóne spustí veľký model.</p></div></div>
+        <div class="section-heading"><div><div class="eyebrow">DIAGNOSTIKA</div><h2>Schopnosti prehliadača</h2></div><button class="secondary-button" id="run-diagnostics">Spustiť test</button></div>
+        <div id="capability-list" class="capability-list"><div class="empty-state">Stlač „Spustiť test“ a ARES skontroluje dostupné funkcie.</div></div>
+        <div class="callout"><strong>Čo bude nasledovať?</strong><p>Porovnáme malý kvantizovaný model s výkonnejším kandidátom, zmeriame rýchlosť, pamäť, stabilitu a zahrievanie. Až podľa výsledkov vyberieme runtime. Modely sa nebudú ukladať do GitHub repozitára.</p></div>
+      </section>
+
+      <section class="view" id="view-settings">
+        <div class="page-intro"><div class="eyebrow">LOKÁLNE ZARIADENIE</div><h1>Nastavenia</h1><p>Stav aplikácie, úložisko a informácie o zariadení.</p></div>
+        <div class="settings-grid">
+          <article class="settings-card"><span class="settings-icon">▣</span><h3>Offline režim</h3><p>Aplikačné súbory sa po prvej návšteve ukladajú do vyrovnávacej pamäte pre ďalšie otvorenie bez internetu.</p><div class="setting-value" id="offline-state">Kontrola…</div></article>
+          <article class="settings-card"><span class="settings-icon">▤</span><h3>Lokálne dáta</h3><p>Projekty a poznámky sú uložené v IndexedDB prehliadača.</p><div class="setting-value" id="storage-state">Načítavam…</div></article>
+          <article class="settings-card"><span class="settings-icon">◈</span><h3>Inštalácia</h3><p>ARES môžeš pridať na domovskú obrazovku cez menu prehliadača.</p><div class="setting-value" id="install-state">PWA kontrola…</div></article>
+        </div>
+        <div class="callout warning"><strong>Dôležité o súkromí</strong><p>Lokálne dáta sú uložené v tomto prehliadači. Vymazanie dát webu alebo odinštalovanie aplikácie ich môže odstrániť. Zálohovanie a export doplníme pred ukladaním dôležitých vývojových projektov.</p></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="editor-dialog" class="editor-dialog">
+    <form method="dialog" class="dialog-close-row"><button class="icon-button" aria-label="Zavrieť">×</button></form>
+    <div class="eyebrow" id="dialog-eyebrow">NOVÝ ZÁZNAM</div><h2 id="dialog-title">Vytvoriť projekt</h2>
+    <form id="editor-form" class="editor-form">
+      <label for="entry-title">Názov</label><input id="entry-title" name="title" maxlength="80" required placeholder="Názov projektu alebo poznámky">
+      <label for="entry-description" id="description-label">Krátky popis</label><textarea id="entry-description" name="description" rows="5" maxlength="5000" placeholder="O čom bude tvoja hra?"></textarea>
+      <div class="dialog-actions"><button type="button" class="secondary-button" id="cancel-editor">Zrušiť</button><button type="submit" class="primary-button">Uložiť lokálne</button></div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
