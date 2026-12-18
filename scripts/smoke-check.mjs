@@ -31,10 +31,14 @@ assert.ok(!/@import\s+url\(["']https?:/i.test(css), "Offline shell must not requ
 
 const localAI = readFileSync(path.resolve(root, "src/local-ai.js"), "utf8");
 const appSource = readFileSync(path.resolve(root, "src/app.js"), "utf8");
+const htmlSource = readFileSync(path.resolve(root, "index.html"), "utf8");
 assert.ok(localAI.includes("max_tokens: 192"), "Local AI generation must use a conservative mobile token budget");
 assert.ok(localAI.includes("CreateWebWorkerMLCEngine"), "Local AI inference must run in a dedicated worker to keep the UI responsive");
 assert.ok(localAI.includes("hasModelInCache"), "Local AI must check the persistent model cache");
 assert.ok(localAI.includes("checkLocalModelCache"), "Local AI must expose a cache status check");
+assert.ok(htmlSource.includes('id="view-chat"') && htmlSource.includes('id="ai-chat-form"'), "PWA must open with a dedicated chat-first screen");
+assert.ok(appSource.includes('const views = ["chat"'), "Chat must be the primary navigation view");
+assert.ok(appSource.includes("startLocalAI().catch"), "A cached model must be auto-started on app launch");
 assert.ok(appSource.includes("requestAnimationFrame(paintResponse)"), "Chat updates must be batched to animation frames");
 assert.ok(appSource.includes("Spustiť stiahnutý model"), "App must offer a launch action for a cached model");
 assert.ok(!appSource.includes('Prvé načítanie modelu vyžaduje internet.'), "Cached model startup must not be blocked while offline");
