@@ -1,80 +1,55 @@
 # ARES Project Plan
 
 ## Project goal
-Build ARES as a free, Android-first local AI game-development studio that can be installed as a PWA and used offline for creative work and supported local-AI tasks.
+Build ARES as a free, Android-first local AI game-development studio with an installable offline-first PWA and a local AI runtime selected by real device benchmarks.
 
 ## Target device
-- POCO X7 Pro
-- 12 GB RAM
-- Android
+- POCO X7 Pro · 12 GB RAM · Android
 - User workflow must not require a PC or local development-tool installation.
 
 ## Non-negotiable requirements
-- Total required cost: 0 €.
-- No mandatory paid API, server, or subscription.
-- Frontend: HTML, CSS, JavaScript.
-- Offline-first workspace with persistent local project data.
-- Local AI model and runtime must be benchmarked on the actual device before selection.
-- Agent must use explicit tools for file operations, planning, tests, and project inspection.
-- Long tasks must save checkpoints and recover after interruption.
-- Never report unverified tests as passing.
-- GitHub main branch is the preferred direct-commit workflow.
+- Required cost: 0 €; no mandatory paid API, server or subscription.
+- HTML, CSS and JavaScript frontend.
+- Local project data; no cloud sync without explicit opt-in.
+- Benchmark AI runtime/model on the actual device before selection.
+- Long-running agent work needs checkpoints, retries, cancellation and evidence.
+- Never claim unverified tests as passing.
+- Direct commits to GitHub main are preferred.
 
-## Milestones
+## Current milestone
+**M1 — Android PWA foundation (implemented, verification pending)**
 
-### M0 — Repository and product foundation
-- [x] Create the ARES GitHub repository.
-- [x] Add project README.
-- [x] Add this source-of-truth plan.
-- [ ] Define architecture and security boundaries.
-- [ ] Establish app shell and mobile-first visual system.
+## Completed
+- [x] Create repository, README and source-of-truth plan.
+- [x] Document initial architecture and security boundaries.
+- [x] Build responsive Slovak mobile-first studio shell and navigation.
+- [x] Add installable PWA manifest and original SVG app mark.
+- [x] Add versioned service-worker app-shell caching.
+- [x] Add IndexedDB persistence for projects and notes.
+- [x] Add browser capability diagnostics for WebGPU, WebGL2, WASM, workers and storage.
+- [x] Remove external font dependency from the offline app shell.
+- [x] Add dependency-free Node smoke tests and Node 24 GitHub Actions validation workflow.
 
-### M1 — Android PWA foundation
-- [ ] Create responsive HTML/CSS/JavaScript app.
-- [ ] Add web app manifest and service worker.
-- [ ] Add offline shell and installability checks.
-- [ ] Add IndexedDB workspace for projects, notes, and task records.
-- [ ] Verify on POCO X7 Pro.
+## Next priorities
+1. **Verify M1:** inspect GitHub Actions result; open the Pages-hosted app on POCO X7 Pro; test project/note persistence, install flow and offline reload.
+2. **Local AI feasibility:** run device diagnostics, then benchmark candidate quantized models and compare browser runtime with a native Android option.
+3. **Agent foundation:** define tool permissions, project workspace boundaries, resumable task state and evidence journal.
+4. **Studio workflows:** game design, architecture, code editing, QA and visual review; add 2D/2.5D/3D paths incrementally.
+5. **GitHub integration and delivery:** secure repository access, direct commits, export/build workflows within free limits.
 
-### M2 — Local AI feasibility
-- [ ] Detect WebGPU and relevant browser capabilities on device.
-- [ ] Benchmark a small quantized model.
-- [ ] Benchmark a stronger candidate model if memory and thermals allow.
-- [ ] Compare browser runtime with a native Android runtime option.
-- [ ] Record measured speed, memory use, stability, and limitations.
+## Critical blockers and limitations
+- The PWA is committed but has not yet been verified on the target phone or through a completed CI run.
+- GitHub Pages deployment has not been configured or verified.
+- No local AI model/runtime, agent executor, game editor, GitHub integration, cloud sync or APK build pipeline exists yet.
+- 12 GB RAM does not guarantee a model will fit or run acceptably.
+- Browser storage can be cleared; backup/export is required before relying on ARES for important work.
+- Never place tokens, credentials or model binaries in the public repository.
 
-### M3 — Agent core
-- [ ] Define tool contracts and permission boundaries.
-- [ ] Add project-aware file search and editing.
-- [ ] Add task planning, checkpoints, retries, and cancellation.
-- [ ] Add test execution and evidence capture where supported.
+## Verification status
+- Repository files and commits: confirmed through GitHub.
+- Automated Node 24 checks: workflow added; result not yet confirmed.
+- Android install/offline behavior and local storage: not tested on POCO X7 Pro.
+- Local model performance: not tested; no model selected.
 
-### M4 — Game development studio
-- [ ] Add game design and architecture workflows.
-- [ ] Add 2D and 2.5D JavaScript game workflows.
-- [ ] Add 3D workflow evaluation.
-- [ ] Add asset and visual-review workflows.
-- [ ] Add code review and QA workflows.
-
-### M5 — GitHub integration and delivery
-- [ ] Add secure GitHub connection without exposing tokens in the frontend.
-- [ ] Add repository browsing and direct commits.
-- [ ] Add export/build workflows within free service limits.
-- [ ] Document what cannot run offline or without cloud compute.
-
-## Current / Next / Critical
-
-**Completed**
-- Repository created.
-- README and project plan committed.
-
-**Next**
-- Write architecture and security decisions.
-- Build the offline-first PWA shell.
-- Create a device capability and local-model benchmark page.
-
-**Critical**
-- Do not assume 12 GB RAM guarantees a specific model will run well.
-- Do not add a paid dependency.
-- Do not store API keys or GitHub tokens in client-side code.
-- Do not claim APK builds, browser automation, or local model support until tested.
+## Architecture notes
+See [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/security.md).
