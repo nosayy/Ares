@@ -62,7 +62,7 @@ export function createGemmaTools({ listRecords, getWorkspaceCounts }) {
     },
     {
       name: "get_local_workspace_overview",
-      description: "Zisti počet lokálnych projektov, poznámok a spomienok v ARES. Použi pri otázkach, čo je v ARES uložené alebo koľko záznamov používateľ má. Nástroj iba číta lokálne dáta.",
+      description: "Zisti počet lokálnych projektov, poznámok, spomienok a používateľom schválených skúseností v ARES. Použi pri otázkach, čo je v ARES uložené alebo koľko záznamov používateľ má. Nástroj iba číta lokálne dáta.",
       parameters: {
         type: "object",
         properties: {}
