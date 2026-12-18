@@ -3,6 +3,7 @@ import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { extractExplicitMemory, normalizeSearchText, rankRelevantRecords } from "../src/memory.js";
 import { createGemmaTools } from "../src/gemma-tools.js";
+import { buildGemmaInitialMessages } from "../src/local-ai.js";
 
 const root = process.cwd();
 const requiredFiles = [
@@ -27,6 +28,17 @@ const rankedMemory = rankRelevantRecords("grafika izometria", {
 }, 4);
 assert.equal(rankedMemory[0]?.kind, "Dlhodobá pamäť", "Explicit memories must receive a relevance boost");
 assert.ok(rankedMemory.length <= 4, "Retrieval must cap the number of prompt excerpts");
+
+const restoredGemmaHistory = buildGemmaInitialMessages([
+  { role: "user", content: "Predchádzajúca otázka" },
+  { role: "assistant", content: "Predchádzajúca odpoveď" },
+  { role: "user", content: "Aktuálna otázka" }
+]);
+assert.deepEqual(restoredGemmaHistory, [
+  { role: "user", content: "Predchádzajúca otázka" },
+  { role: "assistant", content: "Predchádzajúca odpoveď" }
+], "Gemma prefill must exclude the current user turn because sendMessageStream sends it separately");
+assert.ok(!restoredGemmaHistory.some((message) => message.content === "Aktuálna otázka"), "Current user prompt must never be duplicated in Gemma prefill");
 
 const manifest = JSON.parse(readFileSync(path.resolve(root, "manifest.webmanifest"), "utf8"));
 assert.equal(manifest.lang, "sk");
