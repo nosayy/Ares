@@ -68,3 +68,11 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 
 ## Architecture notes
 See [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/security.md).
+
+## Latest fixes and device monitoring
+- [x] Fix chat navigation buttons with direct click handlers so the "Nastaviť AI" control reliably opens the AI model screen.
+- [x] Guard the removed dashboard's optional recent-projects container so its absence cannot abort app startup and prevent AI cache initialization.
+- [x] Add a compact top-right resource monitor with browser-reported ARES JavaScript heap, approximate device RAM bucket, logical CPU thread count, WebGPU adapter information and AI activity state.
+- [x] Clearly mark actual CPU/GPU utilization and full model RAM/VRAM usage as unavailable rather than displaying fabricated percentages; show the model GPU-memory figure only as an estimate.
+- [x] Cache the new resource-monitor module in the offline app shell and add regression checks.
+- [ ] Verify the monitor visually and confirm readings on POCO X7 Pro; browser APIs do not expose system-wide CPU/GPU utilization or exact model VRAM allocation.
