@@ -3,6 +3,8 @@ import { inspectDeviceCapabilities } from "./device-capabilities.js";
 import { loadLocalModel, generateLocalReply, getLocalModelStatus, checkLocalModelCache, LOCAL_MODELS, getSelectedModelKey, setSelectedModel, resetLocalConversation } from "./local-ai.js";
 import { initResourceMonitor, updateResourceAIState } from "./resource-monitor.js";
 import { extractExplicitMemory, rankRelevantRecords } from "./memory.js";
+import { createGemmaTools } from "./gemma-tools.js";
+import { setGemmaTools, getLastGenerationStats } from "./local-ai.js";
 
 const $ = (selector) => document.querySelector(selector);
 const views = ["chat", "projects", "notes", "memories", "ai", "settings"];
@@ -12,7 +14,7 @@ let editingRecordId = null;
 let editingCreatedAt = null;
 let storagePersistencePromise = null;
 let toastTimer;
-const AI_SYSTEM_PROMPT = "Si ARES, lokálny AI asistent pre vývoj hier. Odpovedaj vždy po slovensky. Najprv pochop presnú otázku a odpovedz priamo k nej; neodbiehaj k nesúvisiacim témam. Ak niečo nevieš alebo si nie si istý, povedz to otvorene a nevymýšľaj fakty, názvy súborov ani výsledky testov. Pri technických úlohách postupuj po malých overiteľných krokoch, rozlišuj fakty od návrhov a stručne vysvetli dôvod. Nepredstieraj prístup k zdrojovému kódu ani internetu. Môžeš využívať iba lokálne spomienky, projekty a poznámky, ktoré ARES priloží ku konkrétnej otázke; nejde o kompletný zdrojový kód. Spomienky sú uložené používateľom výslovne alebo ručne; nepridávaj k nim vymyslené fakty. Ak si dva záznamy odporujú, upozorni na rozpor a opýtaj sa. Uprednostni presnú, krátku a užitočnú odpoveď pred dlhým všeobecným textom.";
+const AI_SYSTEM_PROMPT = "Si Gemma, hlavný lokálny asistent ARES pre vývoj hier. Vždy odpovedaj po slovensky, prirodzene, jasne a priamo. Najprv odpovedz na skutočnú otázku používateľa; nevymýšľaj si súvislosti ani neodbiehaj. Pri zložitej úlohe navrhni krátky plán a potom postupuj po overiteľných krokoch. Rozlišuj potvrdené fakty, odhady a návrhy. Nikdy netvrď, že si otvorila alebo upravila súbor, spustila test, použila internet alebo vykonala akciu, ak to ARES skutočne neurobil. Máš prístup iba k lokálnym projektom, poznámkam a výslovne uloženým spomienkam, ktoré ti poskytne ARES alebo ktoré načítaš cez nástroje. Ak otázka závisí od týchto údajov, použi nástroj search_local_workspace; pri otázke na počty záznamov použi get_local_workspace_overview. Nástroje sú iba na čítanie. Nikdy nevydávaj chýbajúce údaje za fakty. Ak si záznamy odporujú alebo nestačia, povedz to. Nežiadaj používateľa opakovane o údaje, ktoré už máš v aktuálnom kontexte. Uprednostni užitočnú odpoveď pred zbytočne dlhým vysvetľovaním.";
 let aiHistory = [{ role: "system", content: AI_SYSTEM_PROMPT }];
 let projectSearchTimer = null;
 let noteSearchTimer = null;
@@ -20,6 +22,7 @@ let aiBusy = false;
 let aiCacheStatus = { checking: false, cached: null, error: null, modelId: null };
 let aiCacheCheckPromise = null;
 let selectedModelKey = getSelectedModelKey();
+setGemmaTools(createGemmaTools({ listRecords, getWorkspaceCounts }));
 
 function showToast(message) {
   const toast = $("#toast");
@@ -260,8 +263,8 @@ function refreshAIState() {
   $("#ai-model-size").textContent = model.runtime + " · " + model.size;
   $("#ai-model-description").textContent = model.description;
   $("#ai-model-warning").textContent = selectedModelKey === "gemma-4-e2b-web"
-    ? "Gemma 4 E2B Web je experimentálna verzia LiteRT-LM. Súbor má 2,01 GB, ARES ho uloží do súkromného OPFS úložiska prehliadača a na stiahnutie potrebuje internet a približne 2,2 GB voľného miesta. Vyžaduje WebGPU a aktuálny Chrome. Jej rýchlosť a stabilita na POCO X7 Pro zatiaľ nie sú overené."
-    : "Qwen2.5 sa načítava cez WebLLM a ukladá do cache prehliadača. Prvé stiahnutie vyžaduje internet a dostatok voľnej pamäte. Výkon a stabilitu treba overiť na POCO X7 Pro.";
+    ? "HLAVNÝ ASISTENT ARES · Gemma 4 E2B beží lokálne cez LiteRT-LM 0.21.0 a WebGPU. Model (2,01 GB) sa ukladá do súkromného OPFS. Má obmedzený kontext 4 096 tokenov, odpoveď do 384 tokenov a dva bezpečné nástroje iba na čítanie lokálnych projektov, poznámok a pamäte. Web SDK je stále predbežná verzia; runtime sa načítava z CDN. Skutočnú rýchlosť, stabilitu a zahrievanie treba ešte zmerať na POCO X7 Pro."
+    : "ZÁLOŽNÝ ASISTENT · Qwen2.5 sa načítava cez WebLLM a ukladá do cache prehliadača. Použi ho, ak sa Gemma nespustí alebo potrebuješ alternatívu. Prvé stiahnutie vyžaduje internet a dostatok voľnej pamäte.";
   $("#load-ai-model").disabled = ready || aiBusy || aiCacheStatus.checking;
   $("#load-ai-model").textContent = ready ? "Model je načítaný" : aiBusy ? "Načítavam…" : aiCacheStatus.checking ? "Overujem model…" : aiCacheStatus.cached ? "Spustiť uložený model" : "Stiahnuť a spustiť AI";
   $("#ai-prompt").disabled = !ready || aiBusy;
@@ -378,6 +381,8 @@ async function sendAIMessage(event) {
         paintQueued = true;
         requestAnimationFrame(paintResponse);
       }
+    }, (status) => {
+      if (!latestPartial && status) responseNode.textContent = status;
     });
     if (paintQueued) paintResponse();
     else if (answer) responseNode.textContent = answer;
