@@ -13,9 +13,12 @@ ARES is a mobile-first web application built with HTML, CSS and native JavaScrip
 
 ## Data ownership
 - IndexedDB is the source of truth for local projects and notes.
+- IndexedDB v2 adds one local `ai-conversations` record for the recent chat; it is bounded to the latest eight user/assistant messages and can be explicitly cleared.
+- Before each prompt, ARES performs lightweight Slovak-aware keyword retrieval over project and note titles/descriptions and injects at most three matching records. This is local lexical retrieval, not semantic embeddings or source-code access.
 - The service-worker Cache API stores application resources only; it is not the user-data database.
 - Network state is informational and does not gate local workspace operations.
 - No cloud sync is implemented. A future sync layer must be explicit, conflict-aware and opt-in.
+- Conversation history and workspace recall remain on-device in IndexedDB; model prompts receive only a small relevant excerpt, not the entire workspace.
 
 ## Local AI decision gate
 Do not select a model or inference runtime from RAM specifications alone. Benchmark browser WebGPU/WASM and a native Android option on the target POCO X7 Pro. Record model format/quantization, download size, cold start, tokens per second, peak memory if measurable, thermal behavior, battery impact, crash/recovery and context limits. Keep model files outside Git.
