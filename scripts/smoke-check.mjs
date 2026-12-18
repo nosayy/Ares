@@ -5,7 +5,7 @@ import path from "node:path";
 const root = process.cwd();
 const requiredFiles = [
   "index.html", "styles.css", "manifest.webmanifest", "service-worker.js",
-  "src/app.js", "src/storage.js", "src/device-capabilities.js", "assets/ares-mark.svg",
+  "src/app.js", "src/storage.js", "src/device-capabilities.js", "src/local-ai.js", "assets/ares-mark.svg",
   "docs/architecture.md", "docs/security.md"
 ];
 
