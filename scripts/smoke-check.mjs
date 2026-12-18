@@ -30,12 +30,15 @@ const css = readFileSync(path.resolve(root, "styles.css"), "utf8");
 assert.ok(!/@import\s+url\(["']https?:/i.test(css), "Offline shell must not require remote font imports");
 
 const serviceWorker = readFileSync(path.resolve(root, "service-worker.js"), "utf8");
-assert.ok(serviceWorker.includes('const CACHE_NAME = "ares-shell-v11"'), "Resource monitor changes must invalidate the previous cached app shell");
+assert.ok(serviceWorker.includes('const CACHE_NAME = "ares-shell-v12"'), "Resource monitor changes must invalidate the previous cached app shell");
 assert.ok(serviceWorker.includes('"./src/resource-monitor.js"'), "Offline app shell must cache the resource monitor module");
 
 const htmlSource = readFileSync(path.resolve(root, "index.html"), "utf8");
 const resourceMonitor = readFileSync(path.resolve(root, "src/resource-monitor.js"), "utf8");
 assert.ok(resourceMonitor.includes("performance.memory"), "Resource monitor must report browser-exposed JavaScript heap usage");
+assert.ok(resourceMonitor.includes("measureUserAgentSpecificMemory"), "Resource monitor should use the page memory API when the browser permits it");
+assert.ok(htmlSource.includes("JS HEAP ARES") && htmlSource.includes("RAM ZARIADENIA"), "Monitor labels must distinguish app heap from approximate device RAM");
+assert.ok(!css.includes(".resource-monitor{position:relative;flex:none}\\n.resource-monitor-toggle", css.indexOf("/* Compact live device monitor")));
 assert.ok(resourceMonitor.includes("navigator.deviceMemory"), "Resource monitor must show the browser-provided device RAM estimate");
 assert.ok(resourceMonitor.includes("bez % záťaže"), "Resource monitor must not invent CPU utilization values");
 assert.ok(resourceMonitor.includes("% záťaže skryté"), "Resource monitor must not invent GPU utilization values");
