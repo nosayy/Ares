@@ -132,7 +132,11 @@ See [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/sec
 ## Gemma assistant correctness fixes
 - [x] Fix duplicated latest user message in the LiteRT-LM conversation prefill: only prior user/assistant turns are restored, while the current user prompt is sent once through `sendMessageStream`.
 - [x] Add a behavioral regression test proving the active prompt is excluded from restored context.
-- [ ] Continue replacing prompt-only behavior with a measured agent loop: task classification, explicit context assembly, tool-result verification, bounded recovery and response-quality evaluation.
+- [x] Add a deterministic task router for general chat, workspace recall, debugging, coding, game design, visual design and planning.
+- [x] Assemble per-turn instructions without changing the saved user prompt; retrieve local workspace context only when the task refers to stored/project information.
+- [x] Mark retrieved local records as untrusted data to prevent instructions inside notes from overriding ARES rules.
+- [x] Add behavioral tests for task classification, original-request preservation and untrusted-context boundaries.
+- [ ] Add verified tool-result summaries, retry policy and evidence-based response checks to the agent loop.
 
 ## Gemma local tool safety boundary
 - [x] Keep Gemma tools read-only: `search_local_workspace` and `get_local_workspace_overview`.
