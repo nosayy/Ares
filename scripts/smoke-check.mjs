@@ -28,8 +28,13 @@ import { buildSandboxSrcdoc, extractRunnableSnippet, bundleGitHubHtmlGame } from
 import { createGemmaGithubTools } from "../src/github-client.js";
 
 const root = process.cwd();
+const serverSource = readFileSync(path.resolve(root, "server.js"), "utf8");
+const renderConfig = readFileSync(path.resolve(root, "render.yaml"), "utf8");
+assert.ok(serverSource.includes('app.get("/health"'), "Node backend must expose a readiness endpoint for hosting health checks");
+assert.ok(renderConfig.includes("healthCheckPath: /health") && renderConfig.includes("startCommand: npm start"), "Render blueprint must start the Express server and use its health endpoint");
+assert.ok(renderConfig.includes("key: APP_URL") && renderConfig.includes("key: GITHUB_CLIENT_SECRET"), "Render blueprint must require secrets/configuration to be supplied outside source control");
 const requiredFiles = [
-  "index.html", "styles.css", "manifest.webmanifest", "service-worker.js", "server.js",
+  "index.html", "styles.css", "manifest.webmanifest", "service-worker.js", "server.js", "render.yaml",
   "server/oauthHelpers.js", "server/webSafety.js",
   "src/app.js", "src/memory.js", "src/learning.js", "src/gemma-tools.js", "src/code-tools.js", "src/code-workspace.js",
   "src/github-client.js", "src/web-learning.js", "src/game-sandbox.js", "src/agent-core.js", "src/storage.js", "src/device-capabilities.js",
