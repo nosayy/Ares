@@ -69,6 +69,10 @@ export function summarizeGemmaToolEvidence(toolName, result, durationMs = 0) {
       type: String(record?.type || "Lokálny záznam").slice(0, 48),
       title: String(record?.title || "Bez názvu").slice(0, 120)
     }));
+  } else if (toolName === "propose_ares_code_patch") {
+    evidence.path = String(result?.path || "").slice(0, 120);
+    evidence.proposalId = String(result?.proposalId || "").slice(0, 80);
+    evidence.status = String(result?.status || "unknown").slice(0, 48);
   } else if (toolName === "get_local_workspace_overview") {
     evidence.counts = {
       projects: Number(result?.projects || 0),
