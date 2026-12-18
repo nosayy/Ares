@@ -234,9 +234,9 @@ async function generateGemmaReply(messages, onToken) {
   const lastUser = [...messages].reverse().find((message) => message.role === "user");
   if (!lastUser) return "";
   if (!gemmaConversation) {
-    const prefaceMessages = messages
-      .filter((message) => message.role === "system")
-      .map((message) => ({ role: "system", content: message.content }));
+    const prefaceMessages = messages.slice(0, -1)
+      .filter((message) => ["system", "user", "assistant"].includes(message.role))
+      .map((message) => ({ role: message.role, content: message.content }));
     gemmaConversation = await engine.createConversation({ preface: { messages: prefaceMessages } });
   }
   let answer = "";
