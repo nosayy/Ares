@@ -231,7 +231,7 @@ function appendGenerationEvidence(responseNode, stats) {
     } else {
       const overview = calls.find((call) => call.name === "get_local_workspace_overview" && call.counts);
       note.textContent = overview
-        ? "Lokálne úložisko: " + overview.counts.projects + " projektov · " + overview.counts.notes + " poznámok · " + overview.counts.memories + " spomienok."
+        ? "Lokálne úložisko: " + overview.counts.projects + " projektov · " + overview.counts.notes + " poznámok · " + overview.counts.memories + " spomienok · " + (overview.counts.experiences || 0) + " overených skúseností."
         : "ARES použil lokálny nástroj; konkrétne záznamy neboli vrátené.";
     }
   }
