@@ -295,7 +295,9 @@ function appendGenerationEvidence(responseNode, stats) {
 
   if (failed.length) {
     note.textContent = "Overenie lokálnych podkladov: aspoň jeden nástroj zlyhal; odpoveď nemusí vychádzať z uložených záznamov.";
-  } else if (codeProposals.length) {\n    note.textContent = "Gemma pripravila návrh opravy " + codeProposals.map((call) => call.path || "zdrojového kódu").join(", ") + ". Skontroluj ho a schváľ v časti Kód ARES.";\n  } else if (uniqueRecords.length) {
+  } else if (codeProposals.length) {
+    note.textContent = "Gemma pripravila návrh opravy " + codeProposals.map((call) => call.path || "zdrojového kódu").join(", ") + ". Skontroluj ho a schváľ v časti Kód ARES.";
+  } else if (uniqueRecords.length) {
     note.textContent = "Použité lokálne podklady: " + uniqueRecords.map((record) => record.title + " (" + record.type + ")").join(" · ");
   } else {
     const searchCalls = calls.filter((call) => call.name === "search_local_workspace");
