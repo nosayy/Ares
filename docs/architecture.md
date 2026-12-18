@@ -8,7 +8,7 @@ ARES is a free, Android-first, offline-first PWA built with HTML, CSS and native
 2. **Application orchestration** — `src/app.js`; navigation, local workspace workflows, explicit memory commands, chat persistence and model interaction.
 3. **Agent routing and workflows** — `src/agent-core.js`; deterministic task classification plus task-specific internal workflows for general chat, workspace recall, debugging, coding, game design, visual design and planning. Workflows define evidence, implementation and verification steps while preserving the original request.
 4. **Memory domain** — `src/memory.js`; deterministic Slovak command parsing, diacritic normalization and lightweight lexical relevance ranking, independently testable in Node.
-5. **Local persistence** — `src/storage.js`; IndexedDB schema version 3.
+5. **Local persistence** — `src/storage.js`; IndexedDB schema version 4, including a separate store for user-approved learning experiences.
 6. **Inference adapters** — `src/local-ai.js`; Gemma 4 E2B is the default main assistant via LiteRT-LM 0.21.0/WebGPU; Qwen2.5 1.5B Q4 remains the WebLLM worker-based fallback.
 7. **Gemma workspace tools** — `src/gemma-tools.js`; read-only, bounded search of local projects/notes/memories and local workspace counts, exposed through LiteRT-LM `AutoToolChat` with at most three tool rounds.
 8. **Device diagnostics** — `src/device-capabilities.js` and `src/resource-monitor.js`; report browser-exposed capabilities and estimates without fabricating system-wide CPU/GPU usage.
@@ -37,8 +37,15 @@ ARES requests persistent browser storage when the Storage API supports it. The b
 
 Task routing and deterministic workflows improve consistency but are not yet a full autonomous planner, code executor or self-verifying agent. The workflow is guidance for Gemma, not an execution engine; it must never mark steps complete without evidence. Keyword routing can misclassify ambiguous requests; the smoke suite covers representative Slovak task examples.
 
+## Verified learning experiences
+- `src/learning.js` validates and bounds an experience record containing the original user question and assistant answer.
+- An answer is not learned automatically. The user must explicitly press “Uložiť ako overenú skúsenosť” below that answer.
+- Approved records are stored in the separate IndexedDB `experiences` store, can be reviewed and deleted in the Memory view, and are retrieved with higher relevance weight than ordinary notes.
+- Unapproved candidates are never returned to Gemma. A saved answer is an approved example, not a guarantee of correctness; Gemma must still verify its relevance and current validity.
+- This is persistent retrieval-based learning, not fine-tuning or a change to Gemma's model weights. All records remain local to the browser origin.
+
 ## Context retrieval
-ARES searches local memory, project and note titles/descriptions using Slovak diacritic normalization, simple word-prefix matching for common inflection changes and lightweight keyword scoring. Memory records receive a higher relevance weight. At most four short excerpts are added to the current user prompt; the full workspace and complete history are never sent on every turn.
+ARES searches local memory, project and note titles/descriptions using Slovak diacritic normalization, simple word-prefix matching for common inflection changes and lightweight keyword scoring. Memory records receive a higher relevance weight. At most four short excerpts are added to the current user prompt; verified experiences are included only when relevant. The full workspace and complete history are never sent on every turn.
 
 This is lexical retrieval, not semantic/vector search. The model must treat memory as user-provided context, not source code or independently verified truth. Conflicting memories should be surfaced rather than silently reconciled.
 
@@ -56,7 +63,7 @@ The PWA shell and IndexedDB data are local. Model weights may be cached locally,
 WebGPU availability does not guarantee acceptable performance, low heat or adequate memory on the POCO X7 Pro. The browser does not expose reliable system-wide CPU/GPU utilization, exact model VRAM or thermal sensor readings. These must not be invented.
 
 ## Current limitations
-- No semantic embedding search or automatic model-based memory extraction.
+- No semantic embedding search, automatic model-based memory extraction, or weight fine-tuning. Learning currently uses user-approved examples and lexical retrieval.
 - No source-code indexing or direct access to project files.
 - No autonomous task executor, file editing, test execution, game editor, build pipeline or GitHub integration for Gemma.
 - No cloud sync.
