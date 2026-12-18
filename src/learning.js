@@ -6,7 +6,7 @@ export function buildVerifiedExperience(question, answer, id, now = Date.now()) 
   const cleanAnswer = String(answer || "").trim().slice(0, MAX_ANSWER_LENGTH);
   if (cleanQuestion.length < 4) throw new Error("Skúsenosť potrebuje pôvodnú otázku.");
   if (cleanAnswer.length < 8) throw new Error("Skúsenosť potrebuje úplnú odpoveď.");
-  if (!id) throw new Error("Skúsenosť potrebuje jedinečné ID.");
+  if (!id || String(id).length > 100) throw new Error("Skúsenosť potrebuje platné jedinečné ID.");
 
   const title = cleanQuestion.length > 96
     ? cleanQuestion.slice(0, 93).trimEnd() + "…"
@@ -30,9 +30,12 @@ export function isVerifiedExperience(record) {
   return Boolean(
     record &&
     record.status === "verified" &&
+    record.source === "user-approved-assistant-answer" &&
     typeof record.question === "string" &&
     record.question.length >= 4 &&
+    record.question.length <= MAX_QUESTION_LENGTH &&
     typeof record.answer === "string" &&
-    record.answer.length >= 8
+    record.answer.length >= 8 &&
+    record.answer.length <= MAX_ANSWER_LENGTH
   );
 }
