@@ -144,7 +144,10 @@ See [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/sec
 - [x] Mark retrieved local records as untrusted data to prevent instructions inside notes from overriding ARES rules.
 - [x] Add behavioral tests for task classification, original-request preservation and untrusted-context boundaries.
 - [x] Record privacy-safe evidence for Gemma tool calls: tool name, success/failure, duration and bounded result counts without copying private result contents.
-- [ ] Add verified tool-result summaries, retry policy and evidence-based response checks to the agent loop.
+- [x] Add bounded evidence summaries for successful local searches (record titles/types only), empty results, aggregate counts and tool failures.
+- [x] Show the actual local records used below Gemma's answer without copying private descriptions into the evidence note.
+- [x] Add regression tests proving evidence summaries omit private record descriptions.
+- [ ] Add a bounded retry policy for transient IndexedDB read failures and stricter response/evidence consistency checks.
 
 ## Gemma local tool safety boundary
 - [x] Keep Gemma tools read-only: `search_local_workspace` and `get_local_workspace_overview`.
