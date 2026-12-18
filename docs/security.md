@@ -44,5 +44,7 @@ The PWA stores projects, notes, user-controlled memories, approved learning exam
 - The static GitHub Pages build does not run `server.js`. The optional Express backend must be deployed as a separate Node.js web service or served together with the frontend from that service.
 - The supplied Render Blueprint keeps `APP_URL`, `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` unset in source control; the operator must configure them in the hosting dashboard.
 - Never paste OAuth client secrets into `render.yaml`, JavaScript, Git commits or chat.
-- The current backend keeps OAuth state and access-token sessions in process memory. Restarts invalidate sessions; do not treat this as durable session storage.
-- The `/health` route reports process readiness only, not full dependency health or successful GitHub authentication.
+- OAuth state is a short-lived HMAC-signed value bound to a random HttpOnly nonce cookie. It is validated without process-local state, so a service restart during the GitHub redirect does not invalidate the callback.
+- GitHub OAuth/PAT sessions are stored in an AES-256-GCM encrypted, HttpOnly cookie. The access token is not readable from the cookie; the encryption key is supplied as `SESSION_SECRET` and must contain at least 32 characters. Use a randomly generated secret and keep it only in the hosting dashboard.
+- The encrypted session cookie expires after seven days. Logout clears the browser cookie; because there is no server-side session registry, a separately copied/stolen cookie cannot be individually revoked and remains valid until expiry or until `SESSION_SECRET` is rotated. Keep the cookie HttpOnly, Secure and SameSite=None.
+- The `/health` route reports process readiness only, not full dependency health or successful GitHub authentication. The backend refuses new OAuth/PAT session creation in production when `SESSION_SECRET` is missing or too short.
