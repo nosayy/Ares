@@ -58,9 +58,11 @@ assert.ok(appSource.includes('action === "edit-memory"') && appSource.includes('
 assert.ok(appSource.includes("requestPersistentStorage()"), "Settings must expose the browser's persistent-storage status");
 assert.ok(htmlSource.includes('id="view-memories"') && htmlSource.includes('data-view="memories"'), "The long-term memory workspace must be navigable");
 assert.ok(htmlSource.includes('data-action="new-memory"') && htmlSource.includes('id="storage-persistence-state"'), "The user must be able to add memories and inspect storage persistence");
-assert.ok(localAI.includes("export function resetLocalConversation()") && localAI.includes("gemmaTurnCount >= 4"), "Gemma conversation state must reset on chat deletion and periodically bound retained context");
+assert.ok(localAI.includes("export async function resetLocalConversation()") && localAI.includes("gemmaTurnCount >= 4"), "Gemma conversation state must reset on chat deletion and periodically bound retained context");
 
 assert.ok(htmlSource.includes('id="ai-clear-chat"'), "The user must have an explicit control to clear the saved conversation");
+assert.ok(localAI.includes("await current?.delete?.()"), "Gemma conversation sessions must be explicitly disposed before reset");
+assert.ok(localAI.includes("const recentMessages = messages.filter") && localAI.includes("slice(-4)"), "Both model adapters must receive a bounded recent context window");
 assert.ok(localAI.includes("messages.slice(0, -1)"), "Gemma must restore prior conversation turns after a model reload");
 assert.ok(localAI.includes("max_tokens: 192"), "Local AI generation must use a conservative mobile token budget");
 assert.ok(localAI.includes("CreateWebWorkerMLCEngine"), "Local AI inference must run in a dedicated worker to keep the UI responsive");
