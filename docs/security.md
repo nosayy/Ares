@@ -15,6 +15,8 @@
 - The memory view allows individual records to be edited and deleted.
 - Clearing chat history is separate from deleting long-term memories.
 - Retrieved memories are context, not proof. If two records conflict, the assistant must identify the conflict and ask rather than invent a resolution.
+- Gemma currently has only two read-only tools: search local projects/notes/memories and count local workspace records. Tool calls are capped at three rounds; they cannot write data, access arbitrary files, execute code, or make network requests.
+- Generation can be stopped by the user. A cancelled Gemma session is closed and recreated from the bounded recent chat history before the next request.
 - Do not encourage storing passwords, access tokens, financial credentials or other secrets in memory.
 
 ## Browser storage
