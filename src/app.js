@@ -1,6 +1,6 @@
 import { listRecords, saveRecord, getWorkspaceCounts } from "./storage.js";
 import { inspectDeviceCapabilities } from "./device-capabilities.js";
-import { loadLocalModel, generateLocalReply, getLocalModelStatus, checkLocalModelCache } from "./local-ai.js";
+import { loadLocalModel, generateLocalReply, getLocalModelStatus, checkLocalModelCache, LOCAL_MODELS, getSelectedModelKey, setSelectedModel } from "./local-ai.js";
 import { initResourceMonitor, updateResourceAIState } from "./resource-monitor.js";
 
 const $ = (selector) => document.querySelector(selector);
@@ -15,6 +15,7 @@ let noteSearchTimer = null;
 let aiBusy = false;
 let aiCacheStatus = { checking: false, cached: null, error: null, modelId: null };
 let aiCacheCheckPromise = null;
+let selectedModelKey = getSelectedModelKey();
 
 function showToast(message) {
   const toast = $("#toast");
@@ -150,47 +151,44 @@ function appendAIMessage(role, text) {
 }
 
 function refreshAIState() {
-  const ready = getLocalModelStatus().ready;
+  const status = getLocalModelStatus();
+  const ready = status.ready;
+  const model = LOCAL_MODELS.find((item) => item.key === selectedModelKey) || LOCAL_MODELS[0];
   updateResourceAIState({ ready, loading: aiBusy && !ready, generating: aiBusy && ready });
   $("#ai-state-pill").textContent = ready ? "MODEL PRIPRAVENÝ" : aiCacheStatus.checking ? "KONTROLUJEM ÚLOŽISKO" : aiCacheStatus.cached ? "MODEL ULOŽENÝ" : "MODEL NIE JE NAČÍTANÝ";
   $("#ai-state-pill").classList.toggle("ready", ready || aiCacheStatus.cached === true);
-  $("#ai-state-title").textContent = ready
-    ? "Lokálna AI je spustená"
-    : aiCacheStatus.checking
-      ? "Kontrolujem uložený model"
-      : aiCacheStatus.cached
-        ? "Model už máš stiahnutý"
-        : "Pripravený na prvé spustenie";
+  $("#ai-state-title").textContent = ready ? "Lokálna AI je spustená" : aiCacheStatus.checking ? "Kontrolujem uložený model" : aiCacheStatus.cached ? "Model už máš stiahnutý" : "Pripravený na prvé spustenie";
   $("#ai-state-detail").textContent = ready
-    ? `Model ${getLocalModelStatus().modelId} beží v tomto zariadení. Odpovede sa negenerujú na vzdialenom serveri.`
+    ? "Model " + status.modelId + " beží v tomto zariadení. Odpovede sa negenerujú na vzdialenom serveri."
     : aiCacheStatus.checking
-      ? "ARES overuje, či sú veľké váhy modelu uložené v tomto prehliadači."
+      ? "ARES overuje, či je vybraný model uložený v tomto zariadení."
       : aiCacheStatus.cached
-        ? `Model ${aiCacheStatus.modelId} je uložený v zariadení. Pri spustení sa použije lokálna cache; celý model sa nebude sťahovať znova.`
-        : aiCacheStatus.error
-          ? `Stav cache sa nepodarilo overiť: ${aiCacheStatus.error}. Môžeš skúsiť načítanie; WebLLM samo použije dostupnú cache.`
-          : "ARES automaticky vyberie variant Q4 podľa funkcií GPU. Ak model ešte nie je uložený, prvé stiahnutie vyžaduje internet a dostatok voľnej pamäte.";
+        ? "Model " + aiCacheStatus.modelId + " je uložený lokálne a môže sa spustiť bez opätovného sťahovania váh."
+        : aiCacheStatus.error ? "Kontrola úložiska zlyhala: " + aiCacheStatus.error : model.description;
+  $("#ai-model-select").value = selectedModelKey;
+  $("#ai-model-select").disabled = aiBusy;
+  $("#ai-model-title").textContent = model.name;
+  $("#ai-model-size").textContent = model.runtime + " · " + model.size;
+  $("#ai-model-description").textContent = model.description;
+  $("#ai-model-warning").textContent = selectedModelKey === "gemma-4-e2b-web"
+    ? "Gemma 4 E2B Web je experimentálna verzia LiteRT-LM. Súbor má 2,01 GB, ARES ho uloží do súkromného OPFS úložiska prehliadača a na stiahnutie potrebuje internet a približne 2,2 GB voľného miesta. Vyžaduje WebGPU a aktuálny Chrome. Jej rýchlosť a stabilita na POCO X7 Pro zatiaľ nie sú overené."
+    : "Qwen2.5 sa načítava cez WebLLM a ukladá do cache prehliadača. Prvé stiahnutie vyžaduje internet a dostatok voľnej pamäte. Výkon a stabilitu treba overiť na POCO X7 Pro.";
   $("#load-ai-model").disabled = ready || aiBusy || aiCacheStatus.checking;
-  $("#load-ai-model").textContent = ready
-    ? "Model je načítaný"
-    : aiBusy
-      ? "Načítavam…"
-      : aiCacheStatus.checking
-        ? "Overujem model…"
-        : aiCacheStatus.cached
-          ? "Spustiť stiahnutý model"
-          : "Stiahnuť a spustiť AI";
+  $("#load-ai-model").textContent = ready ? "Model je načítaný" : aiBusy ? "Načítavam…" : aiCacheStatus.checking ? "Overujem model…" : aiCacheStatus.cached ? "Spustiť uložený model" : "Stiahnuť a spustiť AI";
   $("#ai-prompt").disabled = !ready || aiBusy;
   $("#ai-send").disabled = !ready || aiBusy;
   const gate = $("#chat-model-gate");
   if (gate) {
     $("#chat-model-title").textContent = ready ? "ARES je pripravený" : aiBusy ? "ARES načítava model…" : aiCacheStatus.checking ? "Kontrolujem uložený model…" : aiCacheStatus.cached ? "Model je uložený – pripravujem ho" : "Lokálny model ešte nie je spustený";
-    $("#chat-model-detail").textContent = ready ? "Model beží v tomto zariadení. Môžeš písať." : aiCacheStatus.cached ? "Model už máš v zariadení. Spusti ho v časti AI model; nebude potrebné znova sťahovať celé váhy." : aiCacheStatus.error ? "Kontrola cache zlyhala. Otvor AI model a skús spustenie." : "Prvé spustenie vyžaduje stiahnutie modelu. Potom sa bude načítavať z lokálnej cache.";
+    $("#chat-model-detail").textContent = ready
+      ? "Beží " + model.name + ". Môžeš písať."
+      : aiCacheStatus.cached ? "Vybraný model je uložený v zariadení. Spusti ho v časti AI model."
+      : aiCacheStatus.error ? "Kontrola úložiska zlyhala. Otvor AI model a skús spustenie."
+      : "Vyber a spusti lokálny model v časti AI model.";
     $("#chat-model-dot").style.background = ready ? "var(--green)" : "var(--amber)";
     gate.classList.toggle("is-ready", ready);
   }
 }
-
 async function checkAIModelCache() {
   if (getLocalModelStatus().ready || aiCacheCheckPromise) return aiCacheCheckPromise;
   aiCacheStatus = { checking: true, cached: null, error: null, modelId: null };
@@ -212,7 +210,7 @@ async function startLocalAI() {
   aiBusy = true;
   refreshAIState();
   $("#ai-progress-wrap").hidden = false;
-  $("#ai-progress-text").textContent = aiCacheStatus.cached ? "Načítavam už stiahnutý model z tohto zariadenia…" : "Kontrolujem WebGPU a lokálnu cache…";
+  $("#ai-progress-text").textContent = aiCacheStatus.cached ? "Načítavam už uložený model…" : selectedModelKey === "gemma-4-e2b-web" ? "Pripravujem stiahnutie Gemma 4 (2,01 GB)…" : "Kontrolujem WebGPU a lokálnu cache…";
   try {
     await loadLocalModel((progress) => {
       const percent = Number.isFinite(progress.progress) ? Math.max(0, Math.min(100, progress.progress * 100)) : null;
@@ -316,6 +314,19 @@ $("#cancel-editor").addEventListener("click", () => $("#editor-dialog").close())
 $("#menu-toggle").addEventListener("click", () => $("#sidebar").classList.toggle("open"));
 const diagnosticsButton = $("#run-diagnostics");
 if (diagnosticsButton) diagnosticsButton.addEventListener("click", runDiagnostics);
+$("#ai-model-select").addEventListener("change", async (event) => {
+  try {
+    selectedModelKey = event.target.value;
+    await setSelectedModel(selectedModelKey);
+    aiHistory.splice(1);
+    aiCacheStatus = { checking: false, cached: null, error: null, modelId: null };
+    refreshAIState();
+    await checkAIModelCache();
+  } catch (error) {
+    showToast("Zmena modelu zlyhala: " + (error?.message || String(error)));
+    event.target.value = getSelectedModelKey();
+  }
+});
 $("#load-ai-model").addEventListener("click", () => {
   startLocalAI().catch((error) => {
     console.error("ARES AI click handler failed:", error);
@@ -352,6 +363,7 @@ async function start() {
   await registerOfflineSupport();
   try {
     await Promise.all([renderProjects(), renderNotes(), renderSettings()]);
+    selectedModelKey = getSelectedModelKey();
     await checkAIModelCache();
     if (aiCacheStatus.cached && !getLocalModelStatus().ready) {
       startLocalAI().catch((error) => {
