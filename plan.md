@@ -48,7 +48,7 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 
 ## Critical blockers and limitations
 - The PWA shell is deployed on GitHub Pages; actual Android installation and offline behavior still require device verification.
-- The first local AI runtime is integrated but has not yet been verified on the target phone. No agent executor, game editor, GitHub integration, cloud sync or APK build pipeline exists yet.
+- The first local AI runtime is integrated but has not yet been verified on the target phone. A startup crash caused by binding a missing optional diagnostics button has been fixed; the app shell cache was version-bumped so installed clients fetch the corrected script. No agent executor, game editor, GitHub integration, cloud sync or APK build pipeline exists yet.
 - 12 GB RAM does not guarantee a model will fit or run acceptably.
 - Browser storage can be cleared; backup/export is required before relying on ARES for important work.
 - Never place tokens, credentials or model binaries in the public repository.
