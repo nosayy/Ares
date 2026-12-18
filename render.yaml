@@ -18,4 +18,4 @@ services:
       - key: GITHUB_CLIENT_SECRET
         sync: false
       - key: SESSION_SECRET
-        sync: false
+        generateValue: true
