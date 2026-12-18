@@ -17,7 +17,7 @@ export function createGemmaTools({ listRecords, getWorkspaceCounts }) {
   return [
     {
       name: "search_local_workspace",
-      description: "Vyhľadaj relevantné používateľom uložené projekty, poznámky a dlhodobé spomienky v lokálnom ARES. Použi tento nástroj, keď otázka závisí od predchádzajúcich rozhodnutí, názvov projektov, poznámok alebo uložených preferencií. Nástroj iba číta lokálne dáta a nič nemení.",
+      description: "Vyhľadaj relevantné používateľom uložené projekty, poznámky, spomienky a používateľom potvrdené skúsenosti v lokálnom ARES. Overené skúsenosti sú príklady odpovedí, ktoré používateľ výslovne schválil; stále skontroluj, či platia pre aktuálnu úlohu. Nástroj iba číta lokálne dáta a nič nemení.",
       parameters: {
         type: "object",
         properties: {
@@ -35,17 +35,20 @@ export function createGemmaTools({ listRecords, getWorkspaceCounts }) {
       execute: async ({ query, limit }) => {
         const cleanQuery = boundedText(query, 180);
         if (cleanQuery.length < 2) return { results: [], message: "Zadaj konkrétnejší výraz." };
-        const [projects, notes, memories] = await Promise.all([
+        const [projects, notes, memories, experiences] = await Promise.all([
           listRecords("projects"),
           listRecords("notes"),
-          listRecords("memories")
+          listRecords("memories"),
+          listRecords("experiences")
         ]);
-        const results = rankRelevantRecords(cleanQuery, { projects, notes, memories }, safeLimit(limit))
+        const results = rankRelevantRecords(cleanQuery, { projects, notes, memories, experiences }, safeLimit(limit))
           .map(({ record, kind, score }) => ({
             type: kind,
             id: boundedText(record.id, 100),
             title: boundedText(record.title, 120),
-            description: boundedText(record.description, 700),
+            description: kind === "Overená skúsenosť"
+              ? boundedText("Otázka: " + record.question + " Overená odpoveď: " + record.answer, 700)
+              : boundedText(record.description, 700),
             updatedAt: Number(record.updatedAt || record.createdAt || 0),
             relevance: score
           }));
@@ -70,6 +73,7 @@ export function createGemmaTools({ listRecords, getWorkspaceCounts }) {
           projects: Number(counts.projects || 0),
           notes: Number(counts.notes || 0),
           memories: Number(counts.memories || 0),
+          experiences: Number(counts.experiences || 0),
           storage: "local IndexedDB on this device"
         };
       }
