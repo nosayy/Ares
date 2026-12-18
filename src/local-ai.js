@@ -1,6 +1,7 @@
 let engine = null;
 let enginePromise = null;
 let runtimePromise = null;
+let aiWorker = null;
 let activeModelId = null;
 
 const MODEL_F16 = "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
@@ -81,10 +82,11 @@ export async function loadLocalModel(onProgress = () => {}) {
 
     try {
       onProgress({ progress: 0, text: "Načítavam AI runtime a kontrolujem lokálne uložené súbory…" });
-      const { CreateMLCEngine } = await getRuntime();
+      const { CreateWebWorkerMLCEngine } = await getRuntime();
       onProgress({ progress: 0, text: "Načítavam model z lokálnej cache, ak je dostupný…" });
 
-      const created = await CreateMLCEngine(activeModelId, {
+      aiWorker = new Worker(new URL("./ai-worker.js", import.meta.url), { type: "module", name: "ares-local-ai" });
+      const created = await CreateWebWorkerMLCEngine(aiWorker, activeModelId, {
         logLevel: "WARN",
         initProgressCallback: (report) => onProgress({
           progress: typeof report.progress === "number" ? report.progress : 0,
@@ -94,6 +96,8 @@ export async function loadLocalModel(onProgress = () => {}) {
       engine = created;
       return engine;
     } catch (error) {
+      aiWorker?.terminate();
+      aiWorker = null;
       throw readableError(error, `načítanie modelu ${activeModelId} zlyhalo`);
     }
   })();
