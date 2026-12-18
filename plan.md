@@ -17,7 +17,7 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 - Direct commits to GitHub main are preferred.
 
 ## Current milestone
-**M4 — User-controlled long-term memory (implementation committed; CI and Android verification pending)**
+**M4 — User-controlled long-term memory (CI passed; Android verification pending)**
 
 ## Completed
 - [x] Create repository, README and source-of-truth plan.
@@ -41,8 +41,7 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 - [x] Allow cached-model startup while offline, subject to browser availability of the WebLLM runtime and small support files.
 
 ## Next priorities
-1. **Run CI on the long-term memory implementation:** confirm syntax checks and the expanded smoke suite pass on the latest main commit.
-2. **Verify on POCO X7 Pro:** test v1-to-v3 IndexedDB migration, memory save/edit/delete, explicit “Zapamätaj si…” commands, chat restore/clear and model responses with retrieved memory.
+1. **Verify on POCO X7 Pro:** test v1-to-v3 IndexedDB migration, memory save/edit/delete, explicit “Zapamätaj si…” commands, chat restore/clear and model responses with retrieved memory.
 3. **Offline verification:** the PWA shell and data are local, but model runtimes are imported from CDNs; test airplane-mode startup and then bundle/cache all runtime dependencies if needed.
 4. **Semantic retrieval:** benchmark a small local embedding model only after lexical memory retrieval is proven useful and its extra RAM/battery cost is measured.
 5. **Agent foundation:** define tool permissions, project workspace boundaries, resumable task state and evidence journal.
@@ -66,7 +65,7 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 ## Verification status
 - Repository files and commits: confirmed through GitHub.
 - Automated Node 24 syntax check: passed in GitHub Actions.
-- Latest Node 24 syntax and smoke-check workflow: passed on the model-selector implementation (commit `d767336a91580c7f0d830e657b1a0d681feaefbb`); Pages deployment for that commit was still queued at the last check.
+- Latest Node 24 syntax and behavioral smoke-check workflow: passed on commit `8bab9038f2a8ea70f49f5b64e52d583dea28eb15` (run 50301697276); the run used Node-24-compatible GitHub Actions v7 with no Node 20 deprecation warnings.
 - Android install/offline behavior, model-cache detection and local storage: not yet verified on POCO X7 Pro.
 - Local model performance: not tested on POCO X7 Pro; Qwen2.5 1.5B Q4 is the first test candidate.
 
@@ -99,21 +98,25 @@ See [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/sec
 - [x] Upgrade IndexedDB from v1 to v2 without deleting existing project or note stores.
 - [x] Persist the latest eight user/assistant chat messages locally and restore them after app restart.
 - [x] Add an explicit user control to clear the saved conversation.
-- [x] Retrieve up to three relevant local projects/notes by title and description keywords and pass only those excerpts to the model.
+- [x] Retrieve up to four relevant local projects/notes by title and description keywords and pass only those excerpts to the model.
 - [x] Restore prior turns into the LiteRT-LM conversation preface when Gemma is initialized after a reload.
 - [x] Pass Node 24 JavaScript syntax validation and offline-shell smoke tests in GitHub Actions (run 50299946124, commit `eefd3eb4c87c77b505557813102e06efbd275e2b`).
 - [ ] Verify migration from an existing v1 database, conversation restore/clear, and context retrieval on Android Chrome.
 - Note: this is bounded conversation persistence plus lexical workspace retrieval. It is not yet autonomous fact extraction, semantic-vector memory, source-code indexing, or an agent with file-editing tools.
 
 
-## User-controlled long-term memory — implementation committed, CI pending
+## User-controlled long-term memory — CI passed; Android verification pending
 - [x] Upgrade IndexedDB from v2 to v3 and add a separate `memories` store without deleting existing projects, notes or conversation history.
 - [x] Add a dedicated Memory view where the user can create, edit and delete individual memories.
 - [x] Support explicit chat commands beginning with `Zapamätaj si…` or `Ulož do pamäte…`; save the user's exact text locally without asking the small model to extract facts.
-- [x] Retrieve up to four relevant memory/project/note excerpts with Slovak diacritic normalization and lightweight lexical scoring.
+- [x] Retrieve up to four relevant memory/project/note excerpts with Slovak diacritic normalization, inflection-tolerant word-prefix matching and lightweight lexical scoring.
+- [x] Extract the memory parser and ranking into `src/memory.js` and add behavioral Node tests for Slovak commands, diacritics, relevance ranking and safe non-capture of ordinary chat.
+- [x] Add `src/memory.js` to the offline app shell and JavaScript syntax validation.
 - [x] Request persistent browser storage when supported and display whether the browser granted it.
 - [x] Reset Gemma's internal conversation when chat history is cleared and recreate its conversation after four turns to bound retained context.
 - [x] Remove the extra assistant greeting on model startup so restored chat history is not visually polluted.
+- [x] Pass Node 24 syntax validation and behavioral smoke tests on commit `8bab9038f2a8ea70f49f5b64e52d583dea28eb15` (run 50301697276).
 - [ ] Verify all memory CRUD, v1→v3 migration and explicit memory commands in Android Chrome.
 - [ ] Add semantic embeddings only after measuring whether keyword retrieval is insufficient and benchmarking the extra local memory/compute cost.
+- [x] Upgrade GitHub Actions to `actions/checkout@v7` and `actions/setup-node@v7`; verified Node.js 24 and no Node 20 deprecation warnings in the successful workflow logs.
 - Note: ARES stores only user-explicit or manually entered memories. It does not silently extract personal facts from ordinary chats. Retrieval is lexical, not vector/semantic search.
