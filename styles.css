@@ -89,3 +89,6 @@
 .ai-performance strong,.ai-performance small{display:block}
 .ai-performance strong{font-size:12px;margin-top:5px;color:var(--text)}
 .ai-performance small{font-size:10px;line-height:1.55;color:var(--muted)}
+
+.ai-stop-button{min-height:40px;padding:0 12px;border-color:#805d64;color:#f0b4b4;font-size:10px}
+.ai-stop-button[hidden]{display:none}
