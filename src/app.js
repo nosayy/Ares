@@ -355,9 +355,15 @@ async function restoreAIConversation() {
   }
 }
 
-async function findRelevantWorkspaceContext(prompt) {
+async function findRelevantWorkspaceContext(prompt, includeWorkspace = false) {
   try {
-    const [projects, notes, memories, experiences] = await Promise.all([listRecords("projects"), listRecords("notes"), listRecords("memories"), listRecords("experiences")]);
+    const [experiences, workspace] = await Promise.all([
+      listRecords("experiences"),
+      includeWorkspace
+        ? Promise.all([listRecords("projects"), listRecords("notes"), listRecords("memories")])
+        : Promise.resolve([[], [], []])
+    ]);
+    const [projects, notes, memories] = workspace;
     const candidates = rankRelevantRecords(prompt, { projects, notes, memories, experiences }, 4);
     if (!candidates.length) return "";
     const entries = candidates.map(({ record, kind }) => {
@@ -511,7 +517,7 @@ async function sendAIMessage(event) {
       return;
     }
     const task = classifyAgentTask(prompt);
-    const workspaceContext = task.requiresWorkspaceContext ? await findRelevantWorkspaceContext(prompt) : "";
+    const workspaceContext = await findRelevantWorkspaceContext(prompt, task.requiresWorkspaceContext);
     const generationHistory = [...aiHistory];
     const lastIndex = generationHistory.length - 1;
     generationHistory[lastIndex] = {
