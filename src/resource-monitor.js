@@ -1,6 +1,9 @@
 let aiState = { ready: false, loading: false, generating: false };
 let gpuInfo = null;
 let gpuAvailable = false;
+let pageMemoryBytes = null;
+let pageMemorySource = null;
+let memorySampleInFlight = false;
 
 function formatMegabytes(bytes) {
   if (!Number.isFinite(bytes) || bytes < 0) return "Nedostupné";
@@ -13,34 +16,36 @@ function setText(id, value) {
 }
 
 function renderResourceSnapshot() {
-  const memory = performance.memory;
-  const used = memory?.usedJSHeapSize;
-  const total = memory?.totalJSHeapSize;
-  const heapValue = Number.isFinite(used) ? formatMegabytes(used) : "Nedostupné";
+  const heap = performance.memory;
+  const usedHeap = heap?.usedJSHeapSize;
+  const totalHeap = heap?.totalJSHeapSize;
   const deviceMemory = Number(navigator.deviceMemory);
   const cores = Number(navigator.hardwareConcurrency);
+  const measuredBytes = Number.isFinite(pageMemoryBytes) ? pageMemoryBytes : usedHeap;
+  const ramValue = formatMegabytes(measuredBytes);
 
-  setText("resource-ram", heapValue);
-  setText("resource-ram-detail", Number.isFinite(total)
-    ? `z ${formatMegabytes(total)} alokovaného JS heapu`
-    : "prehliadač neposkytuje presný údaj");
-  setText("resource-monitor-short", Number.isFinite(used) ? `RAM ${formatMegabytes(used)}` : "RAM —");
+  setText("resource-ram", ramValue);
+  setText("resource-ram-detail", Number.isFinite(pageMemoryBytes)
+    ? "odhad celej stránky · API prehliadača"
+    : Number.isFinite(usedHeap)
+      ? `${formatMegabytes(totalHeap)} alokovaný JS heap · bez AI/GPU pamäte`
+      : "prehliadač neposkytuje údaj o pamäti");
+  setText("resource-monitor-short", Number.isFinite(measuredBytes) ? `RAM ${ramValue}` : "RAM —");
   setText("resource-device-ram", Number.isFinite(deviceMemory) && deviceMemory > 0
     ? `≈ ${deviceMemory} GB`
     : "Nedostupné");
-  setText("resource-cpu", "Nedostupné");
+  setText("resource-cpu", "—");
   setText("resource-cpu-detail", Number.isFinite(cores) && cores > 0
-    ? `${cores} logických vlákien · bez % záťaže`
+    ? `${cores} logických vlákien · % vyťaženia skryté`
     : "prehliadač neposkytuje údaje");
 
-  const gpuName = gpuInfo || (gpuAvailable ? "WebGPU dostupné" : "Nedostupné");
-  setText("resource-gpu", gpuName);
-  setText("resource-gpu-detail", aiState.ready || aiState.generating
-    ? "AI používa WebGPU · % záťaže skryté"
+  setText("resource-gpu", gpuInfo || (gpuAvailable ? "WebGPU dostupné" : "Nedostupné"));
+  setText("resource-gpu-detail", aiState.generating
+    ? "AI počíta cez WebGPU · % vyťaženia skryté"
     : aiState.loading
-      ? "AI pripravuje WebGPU · % záťaže skryté"
+      ? "AI pripravuje WebGPU · % vyťaženia skryté"
       : gpuAvailable
-        ? "GPU nájdené · % záťaže skryté"
+        ? "GPU dostupné · % vyťaženia skryté"
         : "WebGPU nie je dostupné");
 
   const activity = aiState.generating
@@ -51,8 +56,26 @@ function renderResourceSnapshot() {
         ? "AI pripravená"
         : "AI neaktívna";
   setText("resource-ai-state", activity);
-  const dot = document.querySelector(".resource-monitor-toggle");
-  if (dot) dot.classList.toggle("is-active", aiState.ready || aiState.loading || aiState.generating);
+  const toggle = document.querySelector(".resource-monitor-toggle");
+  if (toggle) toggle.classList.toggle("is-active", aiState.ready || aiState.loading || aiState.generating);
+}
+
+async function samplePageMemory() {
+  if (memorySampleInFlight || document.hidden) return;
+  if (typeof performance.measureUserAgentSpecificMemory !== "function" || !globalThis.crossOriginIsolated) return;
+  memorySampleInFlight = true;
+  try {
+    const result = await performance.measureUserAgentSpecificMemory();
+    if (Number.isFinite(result?.bytes)) {
+      pageMemoryBytes = result.bytes;
+      pageMemorySource = "page";
+    }
+  } catch {
+    // This optional browser API can be blocked by browser privacy or isolation policy.
+  } finally {
+    memorySampleInFlight = false;
+    renderResourceSnapshot();
+  }
 }
 
 async function inspectGPU() {
@@ -91,6 +114,7 @@ export function initResourceMonitor() {
   const setOpen = (open) => {
     panel.hidden = !open;
     toggle.setAttribute("aria-expanded", String(open));
+    if (open) samplePageMemory();
   };
   toggle.addEventListener("click", () => setOpen(panel.hidden));
   document.addEventListener("click", (event) => {
@@ -99,8 +123,17 @@ export function initResourceMonitor() {
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") setOpen(false);
   });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+      renderResourceSnapshot();
+      samplePageMemory();
+    }
+  });
 
   renderResourceSnapshot();
   inspectGPU();
-  window.setInterval(renderResourceSnapshot, 2500);
+  window.setInterval(() => {
+    if (!document.hidden) renderResourceSnapshot();
+  }, 3000);
+  window.setInterval(samplePageMemory, 15000);
 }
