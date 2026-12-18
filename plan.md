@@ -66,7 +66,7 @@ Build ARES as a free, Android-first local AI game-development studio with an ins
 ## Verification status
 - Repository files and commits: confirmed through GitHub.
 - Automated Node 24 syntax check: passed in GitHub Actions.
-- Latest Node 24 syntax and smoke-check workflow: passed on commit `2d836557673505a8bdb9d1b664a9ce8b4299a78b` before the current monitor refinement; a fresh run is triggered by this update.
+- Latest Node 24 syntax and smoke-check workflow: passed on the model-selector implementation (commit `d767336a91580c7f0d830e657b1a0d681feaefbb`); Pages deployment for that commit was still queued at the last check.
 - Android install/offline behavior, model-cache detection and local storage: not yet verified on POCO X7 Pro.
 - Local model performance: not tested on POCO X7 Pro; Qwen2.5 1.5B Q4 is the first test candidate.
 
