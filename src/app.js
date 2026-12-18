@@ -251,7 +251,7 @@ async function clearConversationFromUI() {
   if (aiBusy || !window.confirm("Naozaj chceš vymazať uloženú históriu tohto rozhovoru?")) return;
   try {
     await clearAIConversation();
-    resetLocalConversation();
+    await resetLocalConversation();
     aiHistory = [{ role: "system", content: AI_SYSTEM_PROMPT }];
     const host = $("#ai-messages");
     host.replaceChildren();
