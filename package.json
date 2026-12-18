@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "node scripts/smoke-check.mjs",
-    "check": "node --check --input-type=module < src/app.js && node --check --input-type=module < src/memory.js && node --check --input-type=module < src/gemma-tools.js && node --check --input-type=module < src/agent-core.js && node --check --input-type=module < src/storage.js && node --check --input-type=module < src/device-capabilities.js && node --check --input-type=module < src/local-ai.js && node --check --input-type=module < src/ai-worker.js && node --check --input-type=module < src/resource-monitor.js && node --check service-worker.js"
+    "check": "node --check --input-type=module < src/app.js && node --check --input-type=module < src/memory.js && node --check --input-type=module < src/gemma-tools.js && node --check --input-type=module < src/code-tools.js && node --check --input-type=module < src/code-workspace.js && node --check --input-type=module < src/agent-core.js && node --check --input-type=module < src/storage.js && node --check --input-type=module < src/device-capabilities.js && node --check --input-type=module < src/local-ai.js && node --check --input-type=module < src/ai-worker.js && node --check --input-type=module < src/resource-monitor.js && node --check service-worker.js"
   },
   "engines": {
     "node": ">=24"
