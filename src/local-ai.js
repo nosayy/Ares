@@ -105,7 +105,8 @@ async function downloadGemmaFile(onProgress) {
   }
   if (!navigator.onLine) throw new Error("Gemma 4 ešte nie je uložená. Prvé stiahnutie vyžaduje internet.");
   try { await navigator.storage?.persist?.(); } catch {}
-  const estimate = await navigator.storage?.estimate?.().catch(() => null);
+  let estimate = null;
+  try { estimate = await navigator.storage?.estimate?.(); } catch {}
   const freeBytes = Number(estimate?.quota) - Number(estimate?.usage || 0);
   const requiredBytes = Math.ceil(GEMMA_SIZE * 1.12);
   if (Number.isFinite(freeBytes) && freeBytes > 0 && freeBytes < requiredBytes) {
