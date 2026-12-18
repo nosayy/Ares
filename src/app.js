@@ -9,6 +9,8 @@ let editorType = "projects";
 let toastTimer;
 const AI_SYSTEM_PROMPT = "Si ARES, lokálny AI asistent pre vývoj hier. Odpovedaj vždy po slovensky. Najprv pochop presnú otázku a odpovedz priamo k nej; neodbiehaj k nesúvisiacim témam. Ak niečo nevieš alebo si nie si istý, povedz to otvorene a nevymýšľaj fakty, názvy súborov ani výsledky testov. Pri technických úlohách postupuj po malých overiteľných krokoch, rozlišuj fakty od návrhov a stručne vysvetli dôvod. Nepredstieraj prístup k súborom, internetu ani nástrojom. Zatiaľ nemáš prístup k súborom projektu ani k nástrojom. Uprednostni presnú, krátku a užitočnú odpoveď pred dlhým všeobecným textom.";
 const aiHistory = [{ role: "system", content: AI_SYSTEM_PROMPT }];
+let projectSearchTimer = null;
+let noteSearchTimer = null;
 let aiBusy = false;
 let aiCacheStatus = { checking: false, cached: null, error: null, modelId: null };
 let aiCacheCheckPromise = null;
@@ -223,7 +225,7 @@ async function startLocalAI() {
 
 async function sendAIMessage(event) {
   event.preventDefault();
-  const prompt = $("#ai-prompt").value.trim();
+  const prompt = $("#ai-prompt").value.trim().slice(0, 2000);
   if (!prompt || aiBusy || !getLocalModelStatus().ready) return;
   $("#ai-prompt").value = "";
   aiHistory.push({ role: "user", content: prompt });
@@ -232,12 +234,26 @@ async function sendAIMessage(event) {
   aiBusy = true;
   refreshAIState();
   try {
+    const host = $("#ai-messages");
+    let latestPartial = "";
+    let paintQueued = false;
+    const paintResponse = () => {
+      paintQueued = false;
+      const keepAtBottom = host.scrollHeight - host.scrollTop - host.clientHeight < 90;
+      responseNode.textContent = latestPartial;
+      if (keepAtBottom) host.scrollTop = host.scrollHeight;
+    };
     const answer = await generateLocalReply(aiHistory, (partial) => {
-      responseNode.textContent = partial;
-      $("#ai-messages").scrollTop = $("#ai-messages").scrollHeight;
+      latestPartial = partial;
+      if (!paintQueued) {
+        paintQueued = true;
+        requestAnimationFrame(paintResponse);
+      }
     });
+    if (paintQueued) paintResponse();
+    else if (answer) responseNode.textContent = answer;
     aiHistory.push({ role: "assistant", content: answer });
-    if (aiHistory.length > 9) aiHistory.splice(1, aiHistory.length - 9);
+    if (aiHistory.length > 5) aiHistory.splice(1, aiHistory.length - 5);
     if (!answer) responseNode.textContent = "Model dokončil požiadavku, ale neposlal text. Skús krátku otázku: Ahoj.";
   } catch (error) {
     responseNode.textContent = `Generovanie zlyhalo: ${error?.message || String(error)}`;
@@ -279,8 +295,14 @@ $("#load-ai-model").addEventListener("click", () => {
   });
 });
 $("#ai-chat-form").addEventListener("submit", sendAIMessage);
-$("#project-search").addEventListener("input", renderProjects);
-$("#note-search").addEventListener("input", renderNotes);
+$("#project-search").addEventListener("input", () => {
+  clearTimeout(projectSearchTimer);
+  projectSearchTimer = setTimeout(() => renderProjects(), 180);
+});
+$("#note-search").addEventListener("input", () => {
+  clearTimeout(noteSearchTimer);
+  noteSearchTimer = setTimeout(() => renderNotes(), 180);
+});
 window.addEventListener("online", updateNetworkState);
 window.addEventListener("offline", updateNetworkState);
 
