@@ -191,6 +191,7 @@ See [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/sec
 - [x] Allow the user to download the approved modified source file.
 - [x] Keep generated code execution, live hot-patching, GitHub writes and automatic deployment disabled.
 - [x] Add regression tests for allowlist boundaries, exact patching, ambiguity rejection and the approval gate.
+- [x] Pass Node 24 syntax validation and offline smoke tests on commit `0e92fbd32d85e1cb9b79ce4068768d5d6ac8e04e` (GitHub Actions run 50310780715).
 - [ ] Verify IndexedDB v4→v5 migration, code proposal review and file download on POCO X7 Pro.
 - [ ] Add one-click rollback and isolated test execution only after a dedicated sandbox and resource limits are implemented.
 - Note: this is controlled source patching into a local working copy, not unrestricted autonomous self-modification. The running ARES deployment is not changed.
