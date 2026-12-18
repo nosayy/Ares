@@ -1,3 +1,5 @@
+import { isVerifiedExperience } from "./learning.js";
+
 const STOP_WORDS = new Set([
   "ako", "ale", "aby", "som", "si", "sa", "sme", "ste", "pre", "pri",
   "pod", "nad", "bez", "toto", "tento", "tato", "tam", "kde", "co",
@@ -38,7 +40,7 @@ export function rankRelevantRecords(prompt, collections = {}, limit = 4) {
     ...(collections.memories || []).map((record) => ({ record, kind: "Dlhodobá pamäť", weight: 2 })),
     ...(collections.projects || []).map((record) => ({ record, kind: "Projekt", weight: 1 })),
     ...(collections.notes || []).map((record) => ({ record, kind: "Poznámka", weight: 1 })),
-    ...(collections.experiences || []).filter((record) => record.status === "verified").map((record) => ({ record, kind: "Overená skúsenosť", weight: 3 }))
+    ...(collections.experiences || []).filter(isVerifiedExperience).map((record) => ({ record, kind: "Overená skúsenosť", weight: 3 }))
   ];
 
   const ranked = candidates.map((candidate) => {
