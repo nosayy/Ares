@@ -71,11 +71,17 @@
       </section>
 
       <section class="view" id="view-ai">
-        <div class="page-intro"><div class="eyebrow">LOKÁLNE SPRACOVANIE</div><h1>Lokálna AI</h1><p>Najprv zmeriame reálne možnosti zariadenia. Bez sťahovania modelu a bez platených služieb.</p></div>
-        <div class="ai-status-panel"><div class="ai-emblem">✳</div><div class="ai-status-copy"><span class="pill pending">PRIPRAVUJE SA</span><h2>Test kompatibility zariadenia</h2><p>ARES zatiaľ nemá pripojený jazykový model. Táto diagnostika overí dostupné rozhrania; sama osebe nepotvrdzuje, že sa na telefóne spustí veľký model.</p></div></div>
-        <div class="section-heading"><div><div class="eyebrow">DIAGNOSTIKA</div><h2>Schopnosti prehliadača</h2></div><button class="secondary-button" id="run-diagnostics">Spustiť test</button></div>
-        <div id="capability-list" class="capability-list"><div class="empty-state">Stlač „Spustiť test“ a ARES skontroluje dostupné funkcie.</div></div>
-        <div class="callout"><strong>Čo bude nasledovať?</strong><p>Porovnáme malý kvantizovaný model s výkonnejším kandidátom, zmeriame rýchlosť, pamäť, stabilitu a zahrievanie. Až podľa výsledkov vyberieme runtime. Modely sa nebudú ukladať do GitHub repozitára.</p></div>
+        <div class="page-intro"><div class="eyebrow">LOKÁLNE SPRACOVANIE</div><h1>ARES AI</h1><p>Skutočný jazykový model beží priamo v prehliadači na tvojom zariadení. Žiadne platené API ani cloudové odpovede.</p></div>
+        <div class="ai-status-panel"><div class="ai-emblem">✳</div><div class="ai-status-copy"><span class="pill pending" id="ai-state-pill">MODEL NIE JE NAČÍTANÝ</span><h2 id="ai-state-title">Pripravený na prvé spustenie</h2><p id="ai-state-detail">Model Qwen2.5 1.5B Q4 sa stiahne až po tvojom potvrdení. Očakávaj približne 1–2 GB dát; presná veľkosť závisí od balíka. Prvé načítanie vyžaduje internet a WebGPU.</p></div></div>
+        <div class="ai-model-actions"><div><strong>Qwen2.5 · 1.5B · Q4</strong><small>Malý testovací model · odhad VRAM približne 1,63 GB podľa katalógu WebLLM</small></div><button class="primary-button" id="load-ai-model">Stiahnuť a spustiť AI</button></div>
+        <div class="ai-progress" id="ai-progress-wrap" hidden><div class="ai-progress-track"><span id="ai-progress-bar"></span></div><small id="ai-progress-text">Pripravujem…</small></div>
+        <div class="ai-chat-panel">
+          <div class="ai-chat-heading"><div><div class="eyebrow">LOKÁLNY ASISTENT</div><h2>Rozhovor s ARES</h2></div><span class="ai-local-label"><span class="status-dot"></span> V zariadení</span></div>
+          <div class="ai-messages" id="ai-messages" aria-live="polite"><div class="ai-message assistant"><strong>ARES</strong><p>Keď načítaš model, môžeš sa ma pýtať na herný dizajn, programovanie alebo svoje nápady. Zatiaľ ešte neodpovedám, pretože model nie je spustený.</p></div></div>
+          <form class="ai-composer" id="ai-chat-form"><textarea id="ai-prompt" rows="2" maxlength="4000" placeholder="Napíš otázku pre ARES…" disabled required></textarea><button class="primary-button" id="ai-send" type="submit" disabled>Odoslať</button></form>
+          <div class="ai-chat-foot">Správy sa spracúvajú lokálne. Chat sa zatiaľ po obnovení stránky neukladá.</div>
+        </div>
+        <div class="callout warning"><strong>Dôležité pred spustením</strong><p>Prvé stiahnutie vyžaduje internet a môže zabrať veľa miesta. Model potrebuje voľnú RAM/GPU pamäť a môže zahrievať telefón. Ak prehliadač nemá WebGPU alebo model zlyhá, chat zostane vypnutý. Po úspešnom načítaní sa modelové súbory ukladajú do vyrovnávacej pamäte WebLLM; úplné offline opätovné spustenie ešte musíme otestovať na tvojom telefóne.</p></div>
       </section>
 
       <section class="view" id="view-settings">
