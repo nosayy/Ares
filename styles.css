@@ -96,3 +96,13 @@
 
 .ai-evidence{display:block;margin:7px 0 2px 38px;color:#91a5b8;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
 .ai-message.assistant .ai-evidence{border-left:2px solid #53677d;padding-left:9px}
+
+
+/* User-approved learning examples */
+.learning-section-heading{margin:32px 0 8px}
+.learning-section-heading h2{font:600 21px system-ui,sans-serif;margin:7px 0 0}
+.learning-intro{margin:0 0 16px;color:#91a1b3;font-size:11px;line-height:1.6}
+.learning-save-button{display:inline-flex;align-items:center;margin:8px 0 2px 38px;padding:7px 10px;border:1px solid #554b79;border-radius:8px;background:#211d31;color:#c8b9ff;font-size:10px}
+.learning-save-button:disabled{opacity:.7;cursor:default}
+.experience-item{border-color:#49406a}
+.experience-item p{line-height:1.6}
