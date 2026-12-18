@@ -36,6 +36,8 @@ assert.ok(renderConfig.includes("key: NODE_ENV") && renderConfig.includes("value
 assert.ok(renderConfig.includes("key: APP_URL") && renderConfig.includes("key: GITHUB_CLIENT_SECRET") && renderConfig.includes("key: SESSION_SECRET") && renderConfig.includes("generateValue: true"), "Render blueprint must require secrets/configuration to be supplied outside source control");
 const oauthHelpersSource = readFileSync(path.resolve(root, "server/oauthHelpers.js"), "utf8");
 assert.ok(oauthHelpersSource.includes("createSessionCookie") && oauthHelpersSource.includes("aes-256-gcm"), "GitHub access tokens must be encrypted in stateless cookies");
+assert.ok(oauthHelpersSource.includes('sameSite: "lax"') && oauthHelpersSource.includes("httpOnly: true"), "GitHub auth cookies must use HttpOnly and SameSite=Lax");
+assert.ok(!serverSource.includes('sameSite: "none"'), "GitHub auth cookies must not allow cross-site subrequests");
 assert.ok(oauthHelpersSource.includes("createHmac") && !oauthHelpersSource.includes("new Map()"), "OAuth state must not depend on process-memory storage");
 const requiredFiles = [
   "index.html", "styles.css", "manifest.webmanifest", "service-worker.js", "server.js", "render.yaml",
